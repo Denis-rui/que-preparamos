@@ -1,4 +1,5 @@
-﻿import { SelectorFiltro } from "@/components/selectorFiltro";
+﻿import { Buscador } from "@/components/Buscador";
+import { SelectorFiltro } from "@/components/selectorFiltro";
 import { useCategorias } from "@/hooks/useCategorias";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -7,10 +8,15 @@ import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { TarjetaReceta } from "@/components/recetas/TarjetaReceta";
 import { useRecetas } from "@/hooks/useRecetas";
 import { styles } from "@/styles/explorar.styles";
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
 
@@ -54,11 +60,27 @@ export default function Explorar() {
     setSeleccionSubcategoria(null);
   }, [valor]);
 
-  //Consultamos las recetas de la categoria
-  const { recetas, loading, error } = useRecetas({
-    categoriaId,
-    subcategoriaId,
-  });
+  const [texto, setTexto] = useState("");
+  const [busqueda, setBusqueda] = useState("");
+  const termino = texto.trim();
+
+  // Esperamos una pausa para buscar mientras se escribe.
+  useEffect(() => {
+    if (!termino) return;
+    const temporizador = setTimeout(() => setBusqueda(termino), 400);
+    return () => clearTimeout(temporizador);
+  }, [termino]);
+
+  const { recetas, loading, actualizando, enEspera, error, actualizar } =
+    useRecetas({
+      buscar: busqueda || undefined,
+      categoriaId,
+      subcategoriaId,
+    });
+  const esperandoTexto = termino !== busqueda;
+  const resultados = esperandoTexto ? [] : recetas;
+  const errorVisible = esperandoTexto ? null : error;
+  const buscando = esperandoTexto || loading;
 
   const [altoLista, setAltoLista] = useState(0);
   const altoTarjeta = Math.max(130, (altoLista - 28) / 3);
@@ -159,13 +181,16 @@ export default function Explorar() {
             />
           </View>
         </View>
-        {/* Controles visuales: no abren el teclado ni modifican las recetas. */}
-        <View style={styles.buscador}>
-          <Ionicons name="search-outline" size={21} color="#454545" />
-          <Text style={styles.placeholder}>
-            Ingrese el título de la receta ...
-          </Text>
-        </View>
+        <Buscador
+          valor={texto}
+          onChangeText={(nuevoTexto) => {
+            setTexto(nuevoTexto);
+            if (!nuevoTexto.trim()) setBusqueda("");
+          }}
+          onSubmit={() => setBusqueda(termino)}
+          placeholder="Ingrese el título de la receta ..."
+          variante="amplio"
+        />
 
         {/* Seleccion de categoria y subcategoria */}
         <View style={styles.filtros}>
@@ -207,11 +232,40 @@ export default function Explorar() {
       >
         <FlatList
           style={styles.scroll}
-          data={recetas}
+          data={resultados}
           keyExtractor={(receta) => String(receta.id)}
           contentContainerStyle={styles.lista}
           showsVerticalScrollIndicator={false}
-          ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ItemSeparatorComponent={() => <View style={styles.separador} />}
+          ListHeaderComponent={
+            resultados.length > 0 &&
+            (actualizando || errorVisible || enEspera) ? (
+              <View style={styles.estadoActualizacion}>
+                {actualizando && <ActivityIndicator color="#FF5008" />}
+                <Text
+                  style={[styles.mensaje, errorVisible && styles.error]}
+                  accessibilityLiveRegion="polite"
+                >
+                  {enEspera
+                    ? "Sin conexión. Mostramos los resultados guardados."
+                    : (errorVisible ?? "Actualizando recetas...")}
+                </Text>
+                {errorVisible && !enEspera && (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      void actualizar();
+                    }}
+                    style={styles.botonReintentar}
+                  >
+                    <Text style={styles.textoReintentar}>Reintentar</Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : undefined
+          }
           renderItem={({ item }) => (
             <TarjetaReceta
               receta={item}
@@ -221,15 +275,37 @@ export default function Explorar() {
           )}
           ListEmptyComponent={
             <View style={styles.estado}>
-              {loading && <ActivityIndicator color="#FF5008" size="large" />}
+              {buscando && !enEspera && (
+                <ActivityIndicator color="#FF5008" size="large" />
+              )}
               <Text
-                style={[styles.mensaje, error && styles.error]}
+                style={[styles.mensaje, errorVisible && styles.error]}
                 accessibilityLiveRegion="polite"
               >
-                {loading
-                  ? "Cargando recetas..."
-                  : (error ?? "Todavía no hay recetas para explorar.")}
+                {enEspera
+                  ? "Sin conexión. Conéctate para consultar las recetas."
+                  : buscando
+                    ? termino
+                      ? "Buscando recetas..."
+                      : "Cargando recetas..."
+                    : (errorVisible ??
+                      (busqueda
+                        ? "No se encontraron recetas para esta búsqueda."
+                        : categoriaId
+                          ? "No hay recetas para estos filtros."
+                          : "Todavía no hay recetas para explorar."))}
               </Text>
+              {errorVisible && !enEspera && !buscando && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    void actualizar();
+                  }}
+                  style={styles.botonReintentar}
+                >
+                  <Text style={styles.textoReintentar}>Reintentar</Text>
+                </Pressable>
+              )}
             </View>
           }
         />

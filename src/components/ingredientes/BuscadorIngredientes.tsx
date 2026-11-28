@@ -1,14 +1,9 @@
+import { styles } from "@/styles/buscador-ingredientes.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { Buscador } from "@/components/Buscador";
 import { Categoria } from "@/types/categorias";
 import { Ingredientes } from "@/types/ingredientes";
 import { useBuscarIngredientes } from "../../hooks/useBuscarIngredientes";
@@ -56,22 +51,11 @@ export const BuscadorIngredientes = ({
   return (
     <View style={styles.busquedaContenedor}>
       <View style={styles.sugerenciasContenedor}>
-        <View style={styles.inputWrapper}>
-          <MaterialCommunityIcons name="magnify" size={18} color="#999" />
-          <TextInput
-            style={styles.input}
-            placeholder="Escribe un ingrediente"
-            placeholderTextColor="#999"
-            value={texto}
-            onChangeText={setTexto}
-            returnKeyType="search"
-            underlineColorAndroid="transparent"
-            cursorColor="#552414"
-            autoCorrect={false}
-            autoComplete="off"
-            importantForAutofill="no"
-          />
-        </View>
+        <Buscador
+          valor={texto}
+          onChangeText={setTexto}
+          placeholder="Escribe un ingrediente"
+        />
 
         {texto.trim().length > 0 && (
           <View style={styles.sugerenciasDropdown}>
@@ -162,118 +146,3 @@ export const BuscadorIngredientes = ({
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  busquedaContenedor: {
-    backgroundColor: "#FBEEDC",
-    borderRadius: 20,
-    padding: 12,
-    marginTop: -3,
-    marginHorizontal: 5,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  inputWrapper: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 6,
-  },
-  input: {
-    flex: 1,
-    fontSize: 12,
-    color: "#333",
-    padding: 0,
-    minHeight: 24,
-  },
-  sugerenciasContenedor: {
-    flex: 1,
-    position: "relative",
-    zIndex: 30,
-    elevation: 30,
-  },
-  sugerenciasDropdown: {
-    position: "absolute",
-    top: "100%",
-    left: 0,
-    right: 0,
-    marginTop: 6,
-    maxHeight: 240,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#FBEEDC",
-    shadowColor: "#552414",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
-    overflow: "hidden",
-  },
-  sugerenciaFila: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  sugerenciaTexto: {
-    color: "#333",
-    fontSize: 13,
-  },
-  sugerenciaMensaje: {
-    padding: 14,
-    color: "#552414",
-    fontSize: 13,
-  },
-  sugerenciaError: {
-    color: "#D32F2F",
-  },
-  botonCategorias: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    gap: 4,
-  },
-  botonCategoriasTexto: {
-    fontSize: 13,
-    color: "#333",
-  },
-  categoriasWrapper: {
-    position: "relative",
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  dropdown: {
-    position: "absolute",
-    top: "100%",
-    right: 0,
-    marginTop: 6,
-    width: 180,
-    backgroundColor: "#fff",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#FBEEDC",
-    shadowColor: "#552414",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
-    zIndex: 20,
-    overflow: "hidden",
-  },
-  dropdownMensaje: {
-    padding: 14,
-    fontSize: 13,
-    color: "#552414",
-  },
-  dropdownError: {
-    color: "#D32F2F",
-  },
-});

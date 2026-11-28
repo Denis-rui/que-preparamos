@@ -10,22 +10,26 @@ export const coloresTextoBoton = StyleSheet.create({
 
 export const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: "#FFFBEF" },
+  pagina: { flex: 1, width: "100%", maxWidth: 680, alignSelf: "center" },
   encabezado: {
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    padding: 20,
+    paddingBottom: 20,
   },
-  titulo: { fontSize: 26, fontFamily: "Kavoon_400Regular", color: "#552414" },
+  titulo: {
+    flex: 1,
+    fontSize: 26,
+    fontFamily: "Kavoon_400Regular",
+    color: "#552414",
+  },
   aviso: {
-    marginHorizontal: 20,
     marginBottom: 16,
     color: "#675348",
     lineHeight: 21,
   },
   scroll: { flex: 1 },
   herramientas: {
-    marginHorizontal: 20,
     backgroundColor: "#FFFFFF",
     borderRadius: 22,
     padding: 16,
@@ -44,7 +48,7 @@ export const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  textosColeccion: { flex: 1, gap: 4 },
+  textosColeccion: { flex: 1, minWidth: 0, gap: 4 },
   tituloColeccion: {
     fontFamily: "Inter_800ExtraBold",
     color: "#552414",
@@ -173,11 +177,14 @@ export const styles = StyleSheet.create({
   modal: {
     width: "100%",
     maxWidth: 420,
+    maxHeight: "100%",
     backgroundColor: "#FFFCF2",
     borderRadius: 28,
-    padding: 24,
+    overflow: "hidden",
     boxShadow: "0px 12px 36px rgba(52,28,16,0.18)",
   },
+  scrollModal: { flexGrow: 0 },
+  contenidoModal: { padding: 24 },
   cerrarModal: {
     position: "absolute",
     top: 14,
@@ -219,7 +226,7 @@ export const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "transparent",
   },
-  foto: { height: 170, width: "100%" },
+  foto: { width: "100%", aspectRatio: 16 / 9 },
   nombre: {
     fontFamily: "Inter_800ExtraBold",
     fontSize: 18,

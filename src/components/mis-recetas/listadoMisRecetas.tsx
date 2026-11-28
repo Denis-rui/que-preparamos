@@ -16,7 +16,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import Borradores from "./Borradores";
+import Borradores from "./borradores";
 import EstadoListado from "./EstadoListado";
 import ListaMisRecetas from "./ListaMisRecetas";
 interface Props {

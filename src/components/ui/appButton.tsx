@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type TextStyle } from "react-native";
 
 interface Props {
   label: string;
@@ -9,6 +9,7 @@ interface Props {
   loading?: boolean;
   loadingLabel?: string;
   disabled?: boolean;
+  textStyle?: StyleProp<TextStyle>;
 }
 
 export const AppButton = ({
@@ -19,6 +20,7 @@ export const AppButton = ({
   loading = false,
   loadingLabel = "Cargando...",
   disabled = false,
+  textStyle,
 }: Props) => {
   const isPrimary = variant === "primario";
   const inhabilitado = loading || disabled;
@@ -46,9 +48,7 @@ export const AppButton = ({
             size="small"
           />
           <Text
-            style={
-              isPrimary ? styles.primaryButtonText : styles.secondaryButtonText
-            }
+            style={[isPrimary ? styles.primaryButtonText : styles.secondaryButtonText, textStyle]}
           >
             {loadingLabel}
           </Text>
@@ -56,9 +56,7 @@ export const AppButton = ({
       ) : (
         <>
           <Text
-            style={
-              isPrimary ? styles.primaryButtonText : styles.secondaryButtonText
-            }
+            style={[isPrimary ? styles.primaryButtonText : styles.secondaryButtonText, textStyle]}
           >
             {label}
           </Text>

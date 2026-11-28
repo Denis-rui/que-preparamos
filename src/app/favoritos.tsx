@@ -24,6 +24,7 @@ import {
   FlatList,
   Modal,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -136,8 +137,8 @@ export default function Favoritos() {
     }
   }
 
-  return (
-    <SafeAreaView style={s.pantalla}>
+  const cabecera = (
+    <>
       <View style={s.encabezado}>
         <BotonVolver />
         <Text style={s.titulo}>Favoritos</Text>
@@ -259,17 +260,23 @@ export default function Favoritos() {
           </Pressable>
         </View>
       ) : null}
-      {cargando ? (
-        <ActivityIndicator color="#FF5008" />
-      ) : (
+    </>
+  );
+
+  return (
+    <SafeAreaView style={s.pantalla}>
+      <View style={s.pagina}>
         <FlatList
           style={s.scroll}
           data={items}
           extraData={{ seleccionados, seleccionando, preparado }}
           keyExtractor={(item) => String(item.id)}
           contentContainerStyle={s.lista}
+          ListHeaderComponent={cabecera}
           ListEmptyComponent={
-            error ? undefined : (
+            cargando ? (
+              <ActivityIndicator color="#FF5008" />
+            ) : error ? undefined : (
               <Text style={s.aviso}>
                 Todavía no tienes favoritos. Pulsa el corazón de una receta para
                 guardarla.
@@ -361,83 +368,91 @@ export default function Favoritos() {
             );
           }}
         />
-      )}
-      {seleccionando && items.length > 0 && (
-        <View style={s.barraSeleccion}>
-          <Text style={s.ayudaSeleccion} accessibilityLiveRegion="polite">
-            {idsSeleccionados.length === 0
-              ? "Selecciona al menos una receta"
-              : `${idsSeleccionados.length} ${idsSeleccionados.length === 1 ? "receta seleccionada" : "recetas seleccionadas"}`}
-          </Text>
-          <View style={s.botonesFila}>
-            <BotonFavoritos
-              texto={`Quitar selección (${idsSeleccionados.length})`}
-              icono="trash-outline"
-              variante="naranja"
-              disabled={!preparado || !idsSeleccionados.length}
-              onPress={() => {
-                if (lista)
-                  setConfirmacion({
-                    lista,
-                    ids: idsSeleccionados,
-                    cantidad: idsSeleccionados.length,
-                  });
-              }}
-            />
+        {seleccionando && items.length > 0 && (
+          <View style={s.barraSeleccion}>
+            <Text style={s.ayudaSeleccion} accessibilityLiveRegion="polite">
+              {idsSeleccionados.length === 0
+                ? "Selecciona al menos una receta"
+                : `${idsSeleccionados.length} ${idsSeleccionados.length === 1 ? "receta seleccionada" : "recetas seleccionadas"}`}
+            </Text>
+            <View style={s.botonesFila}>
+              <BotonFavoritos
+                texto={`Quitar selección (${idsSeleccionados.length})`}
+                icono="trash-outline"
+                variante="naranja"
+                disabled={!preparado || !idsSeleccionados.length}
+                onPress={() => {
+                  if (lista)
+                    setConfirmacion({
+                      lista,
+                      ids: idsSeleccionados,
+                      cantidad: idsSeleccionados.length,
+                    });
+                }}
+              />
+            </View>
           </View>
-        </View>
-      )}
+        )}
+      </View>
       <Modal
         transparent
         visible={confirmacion !== null}
         animationType="fade"
         onRequestClose={() => setConfirmacion(null)}
       >
-        <View style={s.fondoModal}>
+        <SafeAreaView style={s.fondoModal}>
           <View style={s.modal} accessibilityViewIsModal>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar confirmación"
-              hitSlop={8}
-              style={s.cerrarModal}
-              onPress={() => setConfirmacion(null)}
+            <ScrollView
+              style={s.scrollModal}
+              contentContainerStyle={s.contenidoModal}
+              bounces={false}
             >
-              <Ionicons name="close" size={22} color="#8B7465" />
-            </Pressable>
-            <View style={s.iconoModal}>
-              <Ionicons name="trash-outline" size={30} color="#B33B34" />
-            </View>
-            <Text style={s.tituloModal} accessibilityRole="header">
-              {confirmacion?.ids === null
-                ? "¿Vaciar tus favoritos?"
-                : "¿Quitar de favoritos?"}
-            </Text>
-            <Text style={s.textoModal}>
-              {confirmacion?.cantidad === 1 ? "Se quitará" : "Se quitarán"}{" "}
-              {confirmacion?.cantidad}{" "}
-              {confirmacion?.cantidad === 1
-                ? "receta y su copia descargada"
-                : "recetas y sus copias descargadas"}{" "}
-              de esta lista.
-            </Text>
-            <View style={s.botonesFila}>
-              <BotonFavoritos
-                texto="Conservar"
-                variante="neutro"
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar confirmación"
+                hitSlop={8}
+                style={s.cerrarModal}
                 onPress={() => setConfirmacion(null)}
-              />
-              <BotonFavoritos
-                texto={confirmacion?.ids === null ? "Sí, vaciar" : "Sí, quitar"}
-                icono="trash-outline"
-                variante="naranja"
-                disabled={!preparado}
-                onPress={() => {
-                  void confirmarEliminacion();
-                }}
-              />
-            </View>
+              >
+                <Ionicons name="close" size={22} color="#8B7465" />
+              </Pressable>
+              <View style={s.iconoModal}>
+                <Ionicons name="trash-outline" size={30} color="#B33B34" />
+              </View>
+              <Text style={s.tituloModal} accessibilityRole="header">
+                {confirmacion?.ids === null
+                  ? "¿Vaciar tus favoritos?"
+                  : "¿Quitar de favoritos?"}
+              </Text>
+              <Text style={s.textoModal}>
+                {confirmacion?.cantidad === 1 ? "Se quitará" : "Se quitarán"}{" "}
+                {confirmacion?.cantidad}{" "}
+                {confirmacion?.cantidad === 1
+                  ? "receta y su copia descargada"
+                  : "recetas y sus copias descargadas"}{" "}
+                de esta lista.
+              </Text>
+              <View style={s.botonesFila}>
+                <BotonFavoritos
+                  texto="Conservar"
+                  variante="neutro"
+                  onPress={() => setConfirmacion(null)}
+                />
+                <BotonFavoritos
+                  texto={
+                    confirmacion?.ids === null ? "Sí, vaciar" : "Sí, quitar"
+                  }
+                  icono="trash-outline"
+                  variante="naranja"
+                  disabled={!preparado}
+                  onPress={() => {
+                    void confirmarEliminacion();
+                  }}
+                />
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );

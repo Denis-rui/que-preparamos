@@ -23,6 +23,7 @@ type Props = {
   profile: EditableProfile;
 
   guardando: boolean;
+  puedeEditarCorreo?: boolean;
   // La descarga de la foto de perfil también requiere el token de la sesión.
   fotoHeaders?: Record<string, string>;
 
@@ -38,6 +39,7 @@ type Props = {
 export default function EditarPerfilModal({
   profile,
   guardando,
+  puedeEditarCorreo = true,
   fotoHeaders,
   onClose,
   onSave,
@@ -281,13 +283,16 @@ export default function EditarPerfilModal({
                     autoCapitalize="words"
                     autoComplete="name"
                     maxLength={255}
-                    returnKeyType="next"
-                    onSubmitEditing={() => emailInput.current?.focus()}
+                    returnKeyType={puedeEditarCorreo ? "next" : "done"}
+                    onSubmitEditing={() => {
+                      if (puedeEditarCorreo) emailInput.current?.focus();
+                      else void save();
+                    }}
                   />
                 </View>
               </View>
               <View style={styles.field}>
-                <Text style={styles.label}>Correo electrónico</Text>
+                <Text style={styles.label}>{puedeEditarCorreo ? "Correo electrónico" : "Correo de tu cuenta de Google"}</Text>
                 <View style={styles.inputRow}>
                   <Image
                     source={require("../assets/SVG/iconos/correo_oscuro.svg")}
@@ -300,7 +305,7 @@ export default function EditarPerfilModal({
                     accessibilityLabel="Correo electrónico"
                     value={email}
                     onChangeText={setEmail}
-                    editable={!bloqueado}
+                    editable={!bloqueado && puedeEditarCorreo}
                     style={styles.input}
                     placeholder="correo@ejemplo.com"
                     placeholderTextColor="#85858D"

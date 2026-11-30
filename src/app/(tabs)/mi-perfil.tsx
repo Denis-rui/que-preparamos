@@ -4,6 +4,7 @@ import { obtenerMensajeError } from "@/utils/mensajeError";
 import { esFalloDeConexion, useConexion } from "@/hooks/useConexion";
 
 import { cerrarSesion } from "@/api/sesion";
+import { VincularGoogleModal } from "@/components/auth/VincularGoogleModal";
 import { LogoQuePreparamos } from "@/components/LogoQuePreparamos";
 import {
   PerfilGuardadoParcialError,
@@ -12,6 +13,7 @@ import {
 
 import { reiniciarNavegacion } from "@/utils/navegacion";
 import { aPerfilEditable } from "@/utils/perfil";
+import { googleDisponible } from "@/utils/googleAuth";
 
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -45,6 +47,7 @@ export default function MiPerfil() {
   const [versionFoto, setVersionFoto] = useState(0);
   const [fotoNoDisponible, setFotoNoDisponible] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [vinculandoGoogle, setVinculandoGoogle] = useState(false);
   const [saliendo, setSaliendo] = useState(false);
   const [avisoDesconexion, setAvisoDesconexion] = useState(false);
   const [avisoReconexion, setAvisoReconexion] = useState(false);
@@ -71,6 +74,7 @@ export default function MiPerfil() {
   useFocusEffect(
     useCallback(() => {
       setEditing(false);
+      setVinculandoGoogle(false);
       setNotice("");
       setPerfilActualizado(false);
       if (!sinConexion) {
@@ -374,6 +378,29 @@ export default function MiPerfil() {
               />
             </Pressable>
 
+            {haySesion && googleDisponible && datos && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={modoLocal || datos.usuario.google_vinculado}
+                onPress={() => setVinculandoGoogle(true)}
+                style={({ pressed }) => [styles.optionCard, pressed && styles.pressed]}
+              >
+                <View style={[styles.optionCircle, styles.recipesCircle]}>
+                  <Ionicons name="link-outline" size={22} color="#FF5008" />
+                </View>
+                <View style={styles.optionCopy}>
+                  <Text style={styles.optionTitle}>
+                    {datos.usuario.google_vinculado ? "Google vinculado" : "Vincular Google"}
+                  </Text>
+                  <Text style={styles.optionDescription}>
+                    {datos.usuario.google_vinculado
+                      ? "Puedes iniciar sesión con Google"
+                      : "Añade Google como método de acceso"}
+                  </Text>
+                </View>
+              </Pressable>
+            )}
+
             <Pressable
               accessibilityRole="button"
               style={({ pressed }) => [
@@ -420,6 +447,17 @@ export default function MiPerfil() {
           </View>
         </View>
       </ScrollView>
+
+      {haySesion && enfocado && vinculandoGoogle && (
+        <VincularGoogleModal
+          onCerrar={() => setVinculandoGoogle(false)}
+          onVinculado={(usuario) => {
+            setVinculandoGoogle(false);
+            setNotice("Cuenta de Google vinculada.");
+            void actualizar(usuario);
+          }}
+        />
+      )}
       {enfocado && perfilActualizado && (
         <View pointerEvents="none" style={styles.successOverlay}>
           <View
@@ -476,6 +514,7 @@ export default function MiPerfil() {
       {enfocado && editing && profile && (
         <EditarPerfilModal
           profile={profile}
+          puedeEditarCorreo={!datos?.usuario.solo_google}
           guardando={guardando}
           fotoHeaders={
             tokenFoto ? { Authorization: `Bearer ${tokenFoto}` } : undefined

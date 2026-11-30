@@ -1,6 +1,10 @@
 import type { DatosFormularioReceta } from "@/types/formularioRecetas";
+import { IngredienteDetalle } from "@/types/receta";
 
-export function validarReceta(datos: DatosFormularioReceta): string | null {
+export function validarReceta(
+  datos: DatosFormularioReceta,
+  edicion?: { ingredientesOriginales: readonly IngredienteDetalle[] },
+): string | null {
   const nombre = datos.nombre.trim();
   const descripcion = datos.descripcion.trim();
 
@@ -46,11 +50,11 @@ export function validarReceta(datos: DatosFormularioReceta): string | null {
   }
 
   // La imagen decorativa del recuadro no cuenta como foto seleccionada.
-  if (!datos.imagen?.uri) {
+  if (!datos.imagen?.uri && !edicion) {
     return "Selecciona una imagen.";
   }
 
-  const tamano = datos.imagen.fileSize ?? datos.imagen.file?.size;
+  const tamano = datos.imagen?.fileSize ?? datos.imagen?.file?.size;
 
   if (tamano !== undefined && tamano > 10 * 1024 * 1024) {
     return "La imagen no debe superar los 10 MB.";
@@ -61,6 +65,10 @@ export function validarReceta(datos: DatosFormularioReceta): string | null {
   }
 
   const identificadores = new Set<number>();
+
+  const originales = new Map(
+    edicion?.ingredientesOriginales.map((item) => [item.ingrediente_id, item]),
+  );
 
   for (const [indice, ingrediente] of datos.ingredientes.entries()) {
     if (
@@ -76,7 +84,14 @@ export function validarReceta(datos: DatosFormularioReceta): string | null {
     const notas = ingrediente.notas.trim();
 
     // Esta es la regla que confirmaste para tu formulario.
-    if (!cantidad && !notas) {
+    const original = originales.get(ingrediente.id);
+
+    const conservaIngredienteAnterior =
+      original?.cantidad === null &&
+      !(original.notas ?? "").trim() &&
+      (original.unidad ?? "").trim() === ingrediente.unidad.trim();
+
+    if (!cantidad && !notas && !conservaIngredienteAnterior) {
       return `El ingrediente ${indice + 1} necesita cantidad o una nota.`;
     }
 

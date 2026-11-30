@@ -1,6 +1,6 @@
 import { Spacing, TemaFormulario } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import type { ImagePickerAsset } from "expo-image-picker";
 import {
   ActivityIndicator,
@@ -12,6 +12,7 @@ import {
 
 interface Props {
   imagen: ImagePickerAsset | null;
+  fotoVigente?: ImageSource;
   seleccionando: boolean;
   error: string | null;
   seleccionarImagen: () => Promise<void>;
@@ -20,11 +21,13 @@ interface Props {
 
 export const FotoReceta = ({
   imagen,
+  fotoVigente,
   seleccionando,
   error,
   seleccionarImagen,
   quitarImagen,
 }: Props) => {
+  const fuente = imagen ? { uri: imagen.uri } : fotoVigente;
   return (
     <View style={styles.seccion}>
       <View style={styles.marco}>
@@ -41,13 +44,14 @@ export const FotoReceta = ({
           }}
           style={({ pressed }) => [
             styles.recuadro,
-            !imagen && styles.sinSeleccion,
+            !fuente && styles.sinSeleccion,
             pressed && styles.pulsado,
           ]}
         >
-          {imagen ? (
+          {fuente ? (
             <Image
-              source={{ uri: imagen.uri }}
+              source={fuente}
+              cachePolicy={fuente.headers ? "none" : undefined}
               style={styles.imagen}
               contentFit="contain"
               accessible
@@ -80,7 +84,9 @@ export const FotoReceta = ({
             onPress={quitarImagen}
             disabled={seleccionando}
             accessibilityRole="button"
-            accessibilityLabel="Quitar foto"
+            accessibilityLabel={
+              fotoVigente ? "Conservar foto actual" : "Quitar foto"
+            }
             accessibilityState={{ disabled: seleccionando }}
             style={styles.eliminar}
           >
@@ -94,7 +100,7 @@ export const FotoReceta = ({
       </View>
 
       <Text style={styles.ayuda}>
-        {imagen ? "Toca la foto para cambiarla. " : ""}
+        {fuente ? "Toca la foto para cambiarla. " : ""}
         JPG, PNG o WEBP. Hasta 10 MB.
       </Text>
 

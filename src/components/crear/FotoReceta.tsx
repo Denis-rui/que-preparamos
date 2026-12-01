@@ -29,6 +29,9 @@ export const FotoReceta = ({
   seleccionarImagen,
   quitarImagen,
 }: Props) => {
+  // Una foto nueva tiene prioridad sobre la imagen guardada de la receta.
+  const fuente = imagen ? { uri: imagen.uri } : fotoVigente;
+
   const elegirOrigen = () => {
     if (Platform.OS === "web") {
       void seleccionarImagen("galeria");

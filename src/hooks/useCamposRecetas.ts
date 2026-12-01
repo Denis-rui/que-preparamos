@@ -4,7 +4,12 @@ import {
   IngredienteFormulario,
   TextosReceta,
 } from "@/types/formularioRecetas";
-import { launchImageLibraryAsync } from "expo-image-picker";
+import {
+  launchCameraAsync,
+  launchImageLibraryAsync,
+  requestCameraPermissionsAsync,
+  type ImagePickerOptions,
+} from "expo-image-picker";
 import { useRef, useState } from "react";
 
 const crearIngredienteEnEdicion = (): IngredienteEnEdicion => ({
@@ -66,58 +71,79 @@ const useCamposRecetas = (
     }));
   };
 
-  const seleccionarImagen = async (): Promise<void> => {
-    if (selectorImagenAbierto.current) {
-      return;
-    }
+  const seleccionarImagen = async (
+    origen: "camara" | "galeria" = "galeria",
+  ): Promise<void> => {
+    // Evita abrir el selector dos veces si se pulsa rápido.
+    if (selectorImagenAbierto.current) return;
+
     selectorImagenAbierto.current = true;
     setImagenSeleccionada(true);
     setErrorImagen(null);
 
     try {
-      const resultado = await launchImageLibraryAsync({
+      // El permiso se solicita al elegir Tomar foto.
+      if (origen === "camara") {
+        const permiso = await requestCameraPermissionsAsync();
+
+        if (!permiso.granted) {
+          setErrorImagen("Permiso de cámara denegado.");
+          return;
+        }
+      }
+
+      const opciones: ImagePickerOptions = {
         mediaTypes: ["images"],
         allowsMultipleSelection: false,
         allowsEditing: true,
         base64: false,
-      });
+      };
 
-      if (resultado.canceled) {
-        return;
-      }
+      const resultado =
+        origen === "camara"
+          ? await launchCameraAsync({ ...opciones, quality: 0.8 })
+          : await launchImageLibraryAsync(opciones);
+
+      // Cancelar deja intacta la foto que el formulario estaba mostrando.
+      if (resultado.canceled) return;
+
       const imagen = resultado.assets[0];
 
       if (!imagen) {
-        setErrorImagen("No se pudo obtener la imagen seleccionada");
+        setErrorImagen("No se pudo obtener la imagen seleccionada.");
         return;
       }
 
       const tipo = (imagen.mimeType || imagen.file?.type)?.toLowerCase();
-
       const tiposPermitidos = [
         "image/jpeg",
         "image/png",
         "image/jpg",
         "image/webp",
       ];
+
       if (tipo && !tiposPermitidos.includes(tipo)) {
-        setErrorImagen("seleccione una imagen JPG, PNG, JPEG O WEBP");
+        setErrorImagen("Selecciona una imagen JPG, PNG o WEBP.");
         return;
       }
 
       const tamanio = imagen.fileSize ?? imagen.file?.size;
 
       if (tamanio !== undefined && tamanio > 10 * 1024 * 1024) {
-        setErrorImagen("Imagen debe pesar menos de 10 MB");
+        setErrorImagen("La imagen no debe superar los 10 MB.");
         return;
       }
-      setDatos((actuales) => ({
-        ...actuales,
-        imagen,
-      }));
-    } catch (error) {
-      setErrorImagen("No pudo abrir tus fotos. Intenta nuevamente.");
+
+      // La foto nueva entra en el mismo estado que usan Crear y Editar.
+      setDatos((actuales) => ({ ...actuales, imagen }));
+    } catch {
+      setErrorImagen(
+        origen === "camara"
+          ? "No se pudo abrir la cámara. Inténtalo nuevamente."
+          : "No se pudo abrir la galería. Inténtalo nuevamente.",
+      );
     } finally {
+      // También libera el selector si se cancela o se deniega el permiso.
       selectorImagenAbierto.current = false;
       setImagenSeleccionada(false);
     }

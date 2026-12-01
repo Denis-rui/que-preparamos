@@ -51,6 +51,7 @@ export default function MiPerfil() {
   const [saliendo, setSaliendo] = useState(false);
   const [avisoDesconexion, setAvisoDesconexion] = useState(false);
   const [avisoReconexion, setAvisoReconexion] = useState(false);
+  const [cargaMinimaPerfil, setCargaMinimaPerfil] = useState(true);
   const estabaSinConexion = useRef(sinConexion);
   const haySesion = Boolean(tokenFoto);
   const datos = consulta.data;
@@ -61,7 +62,8 @@ export default function MiPerfil() {
     sinConexion || consulta.isPaused || esFalloDeConexion(consulta.error);
   // Si la consulta está esperando internet, no la mostramos como si estuviera cargando.
   const loading =
-    dispositivo.isPending ||
+    dispositivo.isPending || dispositivo.isFetching ||
+    (!dispositivo.isError && cargaMinimaPerfil) ||
     (haySesion && consulta.isPending && consulta.isFetching);
   const cantidadGuardadas = dispositivo.data?.cantidad ?? null;
   const cargandoGuardadas = dispositivo.isFetching;
@@ -70,6 +72,16 @@ export default function MiPerfil() {
   const actualizandoPerfil =
     !sinConexion &&
     (avisoReconexion || (Boolean(datos) && consulta.isFetching));
+
+  useFocusEffect(
+    useCallback(() => {
+      // Al entrar al perfil, dejamos el mensaje visible al menos 2 segundos, con cuenta o sin ella.
+      setCargaMinimaPerfil(true);
+      const timer = setTimeout(() => setCargaMinimaPerfil(false), 2000);
+      // Si salimos de la pestaña antes, cancelamos el tiempo pendiente.
+      return () => clearTimeout(timer);
+    }, []),
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -493,11 +505,9 @@ export default function MiPerfil() {
             <Text style={styles.modalMessage} accessibilityLiveRegion="polite">
               {avisoDesconexion
                 ? "Sin conexión. Puedes consultar tus favoritos descargados."
-                : loading
+                : loading || actualizandoPerfil
                   ? "Cargando perfil..."
-                  : actualizandoPerfil
-                    ? "Actualizando perfil..."
-                    : notice}
+                  : notice}
             </Text>
             {!loading && !actualizandoPerfil && !avisoDesconexion && (
               <Pressable

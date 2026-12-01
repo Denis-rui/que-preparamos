@@ -49,6 +49,19 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "700",
   },
+  botonEliminar: {
+    marginTop: 16,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  botonEliminarTexto: {
+    color: "#C0392B",
+    fontSize: 14,
+    fontWeight: "600",
+  },
   error: {
     color: "#C0392B",
     fontSize: 12,

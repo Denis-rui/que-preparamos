@@ -1,7 +1,8 @@
 import { styles } from "@/styles/buscador-ingredientes.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
+import { ScrollView } from "react-native-gesture-handler";
 
 import { Buscador } from "@/components/Buscador";
 import { Categoria } from "@/types/categorias";
@@ -146,3 +147,4 @@ export const BuscadorIngredientes = ({
     </View>
   );
 };
+

@@ -72,6 +72,7 @@ export const styles = StyleSheet.create({
     color: "#9B461D",
   },
   botonesFila: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  sincronizacion: { marginBottom: 16 },
   boton: {
     flexGrow: 1,
     flexBasis: 120,

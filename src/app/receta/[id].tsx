@@ -30,13 +30,34 @@ import { useValorarReceta } from "@/hooks/useValorarReceta";
 import { obtenerToken } from "@/storage/token";
 import { textoParaCompartirReceta } from "@/utils/textoReceta";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function DetalleReceta() {
   const { id, local } = useLocalSearchParams<{ id: string; local?: string }>();
   const { receta, loading, error } = useRecetaDetalle(id, local === "1");
   const favorito = useFavoritoLocal(id);
   const { sinConexion } = useConexion();
+  const [avisoFavorito, setAvisoFavorito] = useState<{ id: string; texto: string } | null>(null);
+  const inicioFavorito = useRef({ id: "", instante: 0 });
+  const textoFavorito = favorito.esFavorito
+    ? "Añadiendo a favoritos…"
+    : "Quitando de favoritos…";
+
+  useEffect(() => {
+    if (favorito.ocupado) {
+      inicioFavorito.current = { id, instante: Date.now() };
+      setAvisoFavorito({ id, texto: textoFavorito });
+      return;
+    }
+    if (favorito.error || inicioFavorito.current.id !== id) {
+      setAvisoFavorito(null);
+      return;
+    }
+    // Ambos mensajes duran al menos un segundo, sin frenar el guardado.
+    const restante = Math.max(0, 1000 - (Date.now() - inicioFavorito.current.instante));
+    const temporizador = setTimeout(() => setAvisoFavorito(null), restante);
+    return () => clearTimeout(temporizador);
+  }, [favorito.ocupado, favorito.error, id, textoFavorito]);
 
   const {
     valorar,
@@ -200,8 +221,10 @@ export default function DetalleReceta() {
             Copia guardada en este dispositivo.
           </Text>
         ) : null}
-        {favorito.ocupado ? (
-          <Text style={styles.estadoTexto}>Guardando cambios...</Text>
+        {!favorito.error && (favorito.ocupado || avisoFavorito?.id === id) ? (
+          <Text style={styles.estadoTexto} accessibilityLiveRegion="polite">
+            {favorito.ocupado ? textoFavorito : avisoFavorito?.texto}
+          </Text>
         ) : null}
         {favorito.error ? (
           <Text accessibilityRole="alert" style={styles.estadoTexto}>
@@ -254,7 +277,7 @@ export default function DetalleReceta() {
         error={errorValoracion}
         eliminando={eliminando}
         eliminado={eliminado}
-        onEliminar={()=>eliminar()}
+        onEliminar={() => eliminar()}
         onClose={() => {
           setModalVisible(false);
         }}

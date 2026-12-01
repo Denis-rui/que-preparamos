@@ -7,7 +7,12 @@ import {
   IngredienteFormulario,
   TextosReceta,
 } from "@/types/formularioRecetas";
-import { launchImageLibraryAsync } from "expo-image-picker";
+import {
+  ImagePickerOptions,
+  launchCameraAsync,
+  launchImageLibraryAsync,
+  requestCameraPermissionsAsync,
+} from "expo-image-picker";
 import { useRef, useState } from "react";
 import useBorradorReceta from "./useBorradorReceta";
 import useGuardarReceta from "./useGuardarReceta";
@@ -73,7 +78,9 @@ const useFormularioCrear = (
     }));
   };
 
-  const seleccionarImagen = async (): Promise<void> => {
+  const seleccionarImagen = async (
+    origen: "camara" | "galeria",
+  ): Promise<void> => {
     if (selectorImagenAbierto.current) {
       return;
     }
@@ -82,12 +89,26 @@ const useFormularioCrear = (
     setErrorImagen(null);
 
     try {
-      const resultado = await launchImageLibraryAsync({
+      if (origen === "camara") {
+        const permiso = await requestCameraPermissionsAsync();
+        if (!permiso.granted) {
+          setErrorImagen("Permiso de cámara denegado");
+          return;
+        }
+      }
+      const opciones: ImagePickerOptions = {
         mediaTypes: ["images"],
         allowsMultipleSelection: false,
         allowsEditing: true,
         base64: false,
-      });
+      };
+
+      const resultado =
+        origen === "camara"
+          ? await launchCameraAsync({ ...opciones, quality: 0.8 })
+          : await launchImageLibraryAsync({
+              ...opciones,
+            });
 
       if (resultado.canceled) {
         return;
@@ -123,7 +144,11 @@ const useFormularioCrear = (
         imagen,
       }));
     } catch (error) {
-      setErrorImagen("No pudo abrir tus fotos. Intenta nuevamente.");
+      setErrorImagen(
+        origen === "camara"
+          ? "No se pudo abrir la camara, intentelo nuevamente"
+          : "No se pudo abrir la galeria, intentelo nuevamente",
+      );
     } finally {
       selectorImagenAbierto.current = false;
       setImagenSeleccionada(false);

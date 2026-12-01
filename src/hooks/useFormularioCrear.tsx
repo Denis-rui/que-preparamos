@@ -47,11 +47,11 @@ const useFormularioCrear = (
   }
 
   return {
-    datos: campos.datos,
+    ...campos,
     ...guardado,
     bloqueadoBorrador: borrador.bloqueado,
-    cargaBorrador: borrador.carga,
-    reintentarCargaBorrador: borrador.reintentarCarga,
+    cargarBorrador: borrador.carga,
+    reintentarCargarBorrador: borrador.reintentarCarga,
   };
 };
 

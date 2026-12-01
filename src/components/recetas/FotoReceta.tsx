@@ -23,6 +23,7 @@ export function FotoReceta({
           contentFit="cover"
           allowDownscaling={false}
           onError={() => setUrlFallida(uri)}
+          cachePolicy={cachePolicy}
         />
       ) : (
         <Image
@@ -30,7 +31,6 @@ export function FotoReceta({
           style={styles.imagenRespaldo}
           contentFit="contain"
           accessibilityLabel="Imagen de la receta no disponible"
-          cachePolicy={cachePolicy}
         />
       )}
     </View>

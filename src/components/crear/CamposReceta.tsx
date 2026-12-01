@@ -1,13 +1,12 @@
-import { CamposReceta } from "@/hooks/useCamposRecetas";
+import type { CamposReceta as EstadoCamposReceta } from "@/hooks/useCamposRecetas";
 import { ImageSource } from "expo-image";
 import ClasificacionReceta from "./clasificacionReceta";
 import { FormIngredientes } from "./FormIngredientes";
 import { FormInput } from "./FormInput";
 import { FotoReceta } from "./FotoReceta";
 import { PasosPreparacion } from "./PasosPreparacion";
-
 interface Props {
-  campos: CamposReceta;
+  campos: EstadoCamposReceta;
   fotoVigente?: ImageSource;
   editarIngredientes?: boolean;
 }

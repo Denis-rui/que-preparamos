@@ -54,6 +54,7 @@ export default function RootLayout() {
                 <Stack.Screen name="mis-recetas/index" />
                 <Stack.Screen name="mis-recetas/[id]" />
                 <Stack.Screen name="mis-recetas/borrador/[id]" />
+                <Stack.Screen name="mis-recetas/editar/[id]" />
               </Stack>
             </ProtectorSalidaProvider>
           )}

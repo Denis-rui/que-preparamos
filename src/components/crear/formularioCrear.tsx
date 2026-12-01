@@ -12,7 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppButton } from "../ui/appButton";
 import { BotonVolver } from "../ui/botonVolver";
 import Botones from "./Botones";
-import CamposReceta from "./camposReceta";
+import CamposReceta from "./CamposReceta";
 interface Props {
   usuarioId: number;
   avisoAcceso?: string | null;
@@ -36,8 +36,8 @@ const FormularioCrear = ({
     publicar,
     publicando,
     bloqueadoBorrador,
-    cargaBorrador,
-    reintentarCargaBorrador,
+    cargarBorrador,
+    reintentarCargarBorrador,
   } = formulario;
   const editandoBorrador = borradorId !== undefined;
 
@@ -78,14 +78,17 @@ const FormularioCrear = ({
             </Text>
           )}
 
-          {cargaBorrador.estado === "cargando" ? (
+          {cargarBorrador.estado === "cargando" ? (
             <ActivityIndicator accessibilityLabel="Cargando borrador" />
-          ) : cargaBorrador.estado === "error" ? (
+          ) : cargarBorrador.estado === "error" ? (
             <>
               <Text accessibilityRole="alert" style={stylesCrear.avisoAcceso}>
-                {cargaBorrador.mensaje}
+                {cargarBorrador.mensaje}
               </Text>
-              <AppButton label="Reintentar" onPress={reintentarCargaBorrador} />
+              <AppButton
+                label="Reintentar"
+                onPress={reintentarCargarBorrador}
+              />
             </>
           ) : (
             <>
@@ -102,12 +105,9 @@ const FormularioCrear = ({
                     Crear Receta
                   </Text>
                 )}
+                <CamposReceta campos={formulario} />
               </View>
-              <CamposReceta
-                campos={formulario}
-                fotoVigente={fotoVigente}
-                editarIngredientes={editarIngredientes}
-              />
+
               <Botones
                 guardarRecetaPri={guardarRecetaPriv}
                 guardando={guardando}

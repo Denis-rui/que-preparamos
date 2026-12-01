@@ -50,7 +50,7 @@ export function validarReceta(
   }
 
   // La imagen decorativa del recuadro no cuenta como foto seleccionada.
-  if (!datos.imagen?.uri && !edicion) {
+  if (datos.imagen ? !datos.imagen?.uri : !edicion) {
     return "Selecciona una imagen.";
   }
 

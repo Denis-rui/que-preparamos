@@ -1,6 +1,7 @@
 import { obtenerPerfil } from "@/api/perfil";
 import { cerrarSesion } from "@/api/sesion";
 import { AppButton } from "@/components/ui/appButton";
+import { arranque } from "@/config/arranque";
 import { esFalloDeConexion } from "@/hooks/useConexion";
 import { obtenerPerfilRecordado, obtenerToken } from "@/storage/token";
 import { getWelcomeStyles } from "@/styles/welcome.styles";
@@ -60,6 +61,10 @@ export default function Welcome() {
         : { clave: claveDiseno, reduccion: nuevaReduccion },
     );
   }
+
+  useEffect(() => {
+    arranque.pendiente = false;
+  }, []);
 
   useEffect(() => {
     let activo = true;

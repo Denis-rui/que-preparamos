@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BuscadorIngredientes } from "@/components/ingredientes/BuscadorIngredientes";
@@ -18,6 +18,12 @@ function agruparEnFilas<T>(array: T[], tamano: number): T[][] {
   }
   return resultado;
 }
+
+// Márgenes (16 + 16) y relleno (12 + 12) del cuadro de ingredientes.
+const ESPACIO_LATERAL = 56;
+const SEPARACION = 10;
+const ANCHO_MINIMO_CHIP = 100;
+const MAX_COLUMNAS = 4;
 
 export default function Ingredientes() {
   const [categoriaSeleccionada, setCategoriaSeleccionada] =
@@ -36,6 +42,15 @@ export default function Ingredientes() {
   };
 
   const sinIngredientes = ingredientes.length === 0;
+  const { width } = useWindowDimensions();
+  const disponible = width - ESPACIO_LATERAL;
+  const columnas = Math.min(
+    MAX_COLUMNAS,
+    Math.max(
+      2,
+      Math.floor((disponible + SEPARACION) / (ANCHO_MINIMO_CHIP + SEPARACION)),
+    ),
+  );
 
   return (
     <SafeAreaView style={styles.contenedor} edges={["top", "left", "right"]}>
@@ -106,7 +121,7 @@ export default function Ingredientes() {
               nestedScrollEnabled
               showsHorizontalScrollIndicator={false}
             >
-              {agruparEnFilas(ingredientes, 3).map((fila, index) => (
+              {agruparEnFilas(ingredientes, columnas).map((fila, index) => (
                 <View key={index} style={styles.chipsFila}>
                   {fila.map((ingrediente) => (
                     <View key={ingrediente.id} style={styles.chip}>
@@ -127,6 +142,9 @@ export default function Ingredientes() {
                         />
                       </Pressable>
                     </View>
+                  ))}
+                  {Array.from({ length: columnas - fila.length }).map((_, i) => (
+                    <View key={"relleno-" + i} style={styles.chipRelleno} />
                   ))}
                 </View>
               ))}

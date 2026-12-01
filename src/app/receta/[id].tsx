@@ -38,10 +38,13 @@ export default function DetalleReceta() {
 
   const {
     valorar,
+    eliminar,
     guardando,
+    eliminando,
     error: errorValoracion,
     reiniciar,
     exito,
+    eliminado,
   } = useValorarReceta(id);
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -209,6 +212,9 @@ export default function DetalleReceta() {
         guardando={guardando}
         exito={exito}
         error={errorValoracion}
+        eliminando={eliminando}
+        eliminado={eliminado}
+        onEliminar={()=>eliminar()}
         onClose={() => {
           setModalVisible(false);
         }}

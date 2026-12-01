@@ -10,6 +10,7 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    zIndex: 30,
   },
   sugerenciasContenedor: {
     flex: 1,
@@ -17,7 +18,7 @@ export const styles = StyleSheet.create({
     zIndex: 30,
     elevation: 30,
   },
-  sugerenciasDropdown: {
+  sugerenciasDropdown:{
     position: "absolute",
     top: "100%",
     left: 0,

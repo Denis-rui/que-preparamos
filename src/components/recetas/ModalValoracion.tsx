@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Alert, Modal, Pressable, Text, View } from "react-native";
 import { styles } from "../../styles/modalValoracion.styles";
 import { IconoGorroChef } from "./IconoGorroChef";
 
@@ -9,10 +9,13 @@ type Props = {
   editando?: boolean;
   puntuacionActual?: number | null;
   guardando?: boolean;
+  eliminando?:boolean;
   exito?: boolean;
+  eliminado?: boolean;
   error?: string | null;
   onClose: () => void;
   onCalificar: (puntaje: number) => void;
+  onEliminar?: ()=> void;
 };
 
 export default function ModalValoracion({
@@ -20,10 +23,13 @@ export default function ModalValoracion({
   editando = false,
   puntuacionActual = null,
   guardando = false,
+  eliminando = false,
   exito = false,
+  eliminado = false,
   error = null,
   onClose,
   onCalificar,
+  onEliminar,
 }: Props) {
   const [seleccion, setSeleccion] = useState(0);
 
@@ -32,7 +38,25 @@ export default function ModalValoracion({
   }, [visible, puntuacionActual]);
 
   const sinCambios = editando && seleccion === puntuacionActual;
-  const deshabilitado = seleccion === 0 || guardando || sinCambios;
+  const ocupado = guardando || eliminando;
+  const deshabilitado = seleccion === 0 || ocupado || sinCambios;
+  const mostrarGracias = exito || eliminado;
+
+  const confirmarEliminar = () =>{
+    Alert.alert(
+      "Eliminar calificación",
+      "¿Seguro que quieres eliminar tu calificación? esta acción no se puede deshacer.",
+      [
+        {text: "Cancelar", style: "cancel"},
+        {
+          text: "Eliminar",
+          style:"destructive",
+          onPress: ()=>onEliminar?.(),
+        },
+      ],
+      {cancelable: true},
+    );
+  };
 
   return (
     <Modal
@@ -45,19 +69,21 @@ export default function ModalValoracion({
     >
       <View style={styles.fondo}>
         <View style={styles.card}>
-          {exito ? (
+          {mostrarGracias ? (
             <>
               <View style={styles.iconoGracias}>
-                <IconoGorroChef lleno size={72} />
+                <IconoGorroChef lleno={!eliminado} size={72} />
               </View>
 
               <Text style={[styles.titulo, styles.tituloGracias]}>
-                {editando ? "¡Calificación actualizada!" : "¡Gracias por tu calificación!"}
+                {eliminado ? "Calificación eliminada" : editando ? "¡Calificación actualizada!" : "¡Gracias por tu calificación!"}
               </Text>
 
               <Text style={styles.mensajeGracias}>
-                Tu opinión ayuda a que esta receta tenga más posibilidades de
-                aparecer a otras personas.
+                {
+                  eliminado ? "Ya no tienes una calificación en esta receta. Puedes volver a calificarla cuando quieras."
+                    : "Tu opinión ayuda a que esta receta tenga más posibilidades de aparecer a otras personas."
+                }
               </Text>
 
               <Pressable onPress={onClose} style={styles.boton}>
@@ -77,7 +103,7 @@ export default function ModalValoracion({
                   <Pressable
                     key={i}
                     onPress={() => setSeleccion(i)}
-                    disabled={guardando}
+                    disabled={ocupado}
                     hitSlop={6}
                     accessibilityRole="button"
                     accessibilityLabel={`Calificar con ${i} de 5 gorros`}
@@ -98,6 +124,26 @@ export default function ModalValoracion({
                   {guardando ? "Guardando..." : editando ? "Actualizar" : "Calificar"}
                 </Text>
               </Pressable>
+
+              {editando ? (
+                <Pressable
+                  onPress={confirmarEliminar}
+                  disabled = {ocupado}
+                  hitSlop={8}
+                  style = {[
+                    styles.botonEliminar,
+                    ocupado && styles.botonDeshabilitado,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Eliminar calificación"
+                  accessibilityState={{disabled: ocupado}}
+                >
+                  <MaterialCommunityIcons name="trash-can-outline" size={18} color="#C0392B"/>
+                  <Text style={styles.botonEliminarTexto}>
+                    {eliminando ? "Eliminando..." : "Eliminar calificación"}
+                  </Text>
+                </Pressable>
+              ): null}
             </>
           )}
         </View>

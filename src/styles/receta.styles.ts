@@ -293,4 +293,12 @@ export const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#552414",
   },
+  grupoAudio: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  botonAudioDeshabilitado: {
+    opacity: 0.35,
+  },
 });

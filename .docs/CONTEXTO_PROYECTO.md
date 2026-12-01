@@ -99,7 +99,7 @@ Cada receta incluirá:
 - Tips: campo de texto opcional para consejos que el autor desee agregar. Puede quedar vacío y no será obligatorio para guardar la receta, enviarla a revisión o publicarla.
 - Opción de reproducir las instrucciones mediante audio para seguirlas mientras se cocina.
 - Valoración promedio de 1 a 5, representada con sombreritos de chef, y cantidad de valoraciones.
-- Opción para compartir el enlace de la receta publicada.
+- Opción para compartir el título, los ingredientes y los pasos de la receta como texto. El enlace de la receta publicada queda para una etapa posterior.
 
 La herramienta de audio, el modo de lectura y su disponibilidad sin conexión están pendientes de definición.
 
@@ -266,7 +266,9 @@ El autor también deberá reconocer sus borradores locales, recetas privadas en 
 
 ### 4.11. Compartir recetas y recuperar el destino después de instalar
 
-El usuario podrá compartir un enlace que identifique una receta publicada. El comportamiento requerido para Android es:
+**Primera etapa:** desde el detalle del catálogo o de una copia descargada en Favoritos, se puede compartir el título, los ingredientes y los pasos como texto, seguido de «Mira más recetas en la app ¿Qué Preparamos?». Esta etapa no incluye enlaces.
+
+**Etapa posterior:** el usuario podrá compartir un enlace que identifique una receta publicada. El comportamiento requerido para Android es:
 
 1. Si la app está instalada, al abrir el enlace se accede al detalle de esa receta.
 2. Si no está instalada, el enlace conduce a la ficha de la app en Google Play para instalarla.

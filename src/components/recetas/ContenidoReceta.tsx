@@ -1,5 +1,6 @@
 import { styles } from "@/styles/receta.styles";
 import type { RecetaDetalle } from "@/types/receta";
+import { formatearIngrediente } from "@/utils/textoReceta";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -21,9 +22,7 @@ export function ContenidoReceta({
             <View key={ing.ingrediente_id} style={styles.ingredienteItem}>
               <View style={styles.ingredienteBullet} />
               <Text style={styles.ingredienteTexto}>
-                {ing.cantidad ? `${ing.cantidad} ${ing.unidad ?? ""} ` : ""}
-                {ing.nombre}
-                {ing.notas ? ` (${ing.notas})` : ""}
+                {formatearIngrediente(ing)}
               </Text>
             </View>
           ))}

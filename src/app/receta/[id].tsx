@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  Share,
   Text,
   View,
 } from "react-native";
@@ -27,6 +28,7 @@ import { useMiValoracion } from "@/hooks/useMiValoracion";
 import { useRecetaDetalle } from "@/hooks/useRecetaDetalle";
 import { useValorarReceta } from "@/hooks/useValorarReceta";
 import { obtenerToken } from "@/storage/token";
+import { textoParaCompartirReceta } from "@/utils/textoReceta";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
@@ -51,6 +53,7 @@ export default function DetalleReceta() {
   const [invitacionVisible, setInvitacionVisible] = useState(false);
   const [conSesion, setConSesion] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [errorCompartir, setErrorCompartir] = useState(false);
   const { miPuntuacion } = useMiValoracion(
     id,
     conSesion && !sinConexion && local !== "1",
@@ -106,6 +109,19 @@ export default function DetalleReceta() {
     );
   }
 
+  const alCompartir = async () => {
+    setErrorCompartir(false);
+    try {
+      await Share.share(
+        { message: textoParaCompartirReceta(receta) },
+        { dialogTitle: "Compartir receta" },
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setErrorCompartir(true);
+    }
+  };
+
   return (
     <SafeAreaView
       style={styles.contenedor}
@@ -128,31 +144,55 @@ export default function DetalleReceta() {
           />
         </View>
 
-        <Pressable
-          onPress={async () => {
-            const quitandoCopia = local === "1" && favorito.esFavorito;
-            const guardado = await favorito.alternar(receta);
-            if (guardado && quitandoCopia) router.back();
-          }}
-          disabled={favorito.ocupado || !favorito.preparado}
-          accessibilityRole="button"
-          accessibilityLabel={
-            favorito.esFavorito
-              ? "Quitar de favoritos"
-              : "Guardar en favoritos y descargar"
-          }
-          accessibilityState={{
-            disabled: favorito.ocupado || !favorito.preparado,
-            selected: favorito.esFavorito,
-          }}
-          style={[
-            styles.botonCircular,
-            favorito.ocupado && styles.guardandoFavorito,
-          ]}
-        >
-          <CorazonFavorito seleccionado={favorito.esFavorito} />
-        </Pressable>
+        <View style={styles.accionesHeader}>
+          <Pressable
+            onPress={alCompartir}
+            accessibilityRole="button"
+            accessibilityLabel="Compartir receta"
+            style={({ pressed }) => [
+              styles.botonCircular,
+              pressed && styles.botonCircularPresionado,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="share-variant-outline"
+              size={23}
+              color="#552414"
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={async () => {
+              const quitandoCopia = local === "1" && favorito.esFavorito;
+              const guardado = await favorito.alternar(receta);
+              if (guardado && quitandoCopia) router.back();
+            }}
+            disabled={favorito.ocupado || !favorito.preparado}
+            accessibilityRole="button"
+            accessibilityLabel={
+              favorito.esFavorito
+                ? "Quitar de favoritos"
+                : "Guardar en favoritos y descargar"
+            }
+            accessibilityState={{
+              disabled: favorito.ocupado || !favorito.preparado,
+              selected: favorito.esFavorito,
+            }}
+            style={[
+              styles.botonCircular,
+              favorito.ocupado && styles.guardandoFavorito,
+            ]}
+          >
+            <CorazonFavorito seleccionado={favorito.esFavorito} />
+          </Pressable>
+        </View>
       </View>
+
+      {errorCompartir ? (
+        <Text accessibilityRole="alert" style={styles.estadoTexto}>
+          No pudimos abrir el menú para compartir la receta.
+        </Text>
+      ) : null}
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {local === "1" ? (

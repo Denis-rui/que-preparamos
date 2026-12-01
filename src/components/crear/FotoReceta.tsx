@@ -33,7 +33,7 @@ export const FotoReceta = ({
       return;
     }
 
-    Alert.alert("Foto de la receta", "Elige de dónde quieres agregarla.", [
+    Alert.alert("Foto de la receta", "Selecciona una opcion", [
       { text: "Cancelar", style: "cancel" },
       {
         text: "Elegir de galería",

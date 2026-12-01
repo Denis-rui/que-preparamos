@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useRef, useState, type ComponentRef } from "react";
 import {
+  Alert,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -24,11 +25,11 @@ type Props = {
 
   guardando: boolean;
   puedeEditarCorreo?: boolean;
-  // La descarga de la foto de perfil también requiere el token de la sesión.
+  // Para ver la foto guardada, enviamos el token que identifica al usuario conectado.
   fotoHeaders?: Record<string, string>;
 
   onClose: () => void;
-  // Sin foto nueva, el guardado conserva la imagen existente del servidor.
+  // Si el usuario no elige otra foto, al guardar mantiene la que ya tenía.
   onSave: (
     profile: EditableProfile,
     currentPassword?: string,
@@ -56,6 +57,7 @@ export default function EditarPerfilModal({
   const emailInput = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const enviando = useRef(false);
+  const selectorImagenAbierto = useRef(false);
   const insets = useSafeAreaInsets();
 
   const cambiaCorreo = email.trim() !== profile.email;
@@ -66,17 +68,55 @@ export default function EditarPerfilModal({
     onClose();
   }
 
-  async function choosePhoto() {
-    if (bloqueado || enviando.current) return;
+  function mostrarOpcionesFoto() {
+    if (bloqueado || enviando.current || selectorImagenAbierto.current) return;
+
+    // En la web abrimos la galería directamente, igual que en recetas.
+    if (Platform.OS === "web") {
+      void choosePhoto("galeria");
+      return;
+    }
+
+    Alert.alert("Foto de perfil", "Selecciona una opción", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Elegir de galería",
+        onPress: () => void choosePhoto("galeria"),
+      },
+      {
+        text: "Tomar foto",
+        onPress: () => void choosePhoto("camara"),
+      },
+    ]);
+  }
+
+  async function choosePhoto(origen: "camara" | "galeria") {
+    // Evita abrir dos veces la cámara o la galería si se pulsa rápido.
+    if (bloqueado || enviando.current || selectorImagenAbierto.current) return;
+    selectorImagenAbierto.current = true;
     setPicking(true);
     setError("");
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
+      // Pedimos el permiso solo cuando la persona elige Tomar foto.
+      if (origen === "camara") {
+        const permiso = await ImagePicker.requestCameraPermissionsAsync();
+
+        if (!permiso.granted) {
+          setError("Necesitas permitir el acceso a la cámara para tomar una foto.");
+          return;
+        }
+      }
+
+      const opciones: ImagePicker.ImagePickerOptions = {
         mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.85,
-      });
+      };
+      const result =
+        origen === "camara"
+          ? await ImagePicker.launchCameraAsync(opciones)
+          : await ImagePicker.launchImageLibraryAsync(opciones);
       if (!result.canceled && result.assets[0]) {
         const imagen = result.assets[0];
 
@@ -100,8 +140,14 @@ export default function EditarPerfilModal({
         });
       }
     } catch {
-      setError("No pudimos abrir tus fotos. Inténtalo nuevamente.");
+      setError(
+        origen === "camara"
+          ? "No pudimos abrir la cámara. Inténtalo nuevamente."
+          : "No pudimos abrir tus fotos. Inténtalo nuevamente.",
+      );
     } finally {
+      // Dejamos elegir otra foto también si se cancela o se deniega el permiso.
+      selectorImagenAbierto.current = false;
       setPicking(false);
     }
   }
@@ -240,7 +286,7 @@ export default function EditarPerfilModal({
                     />
                   </View>
                   <Pressable
-                    onPress={choosePhoto}
+                    onPress={mostrarOpcionesFoto}
                     disabled={bloqueado}
                     accessibilityRole="button"
                     accessibilityLabel="Elegir foto de perfil"

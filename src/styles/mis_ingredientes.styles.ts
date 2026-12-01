@@ -8,6 +8,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   seccionInferior: {
+    paddingTop: 14,
     paddingBottom: BottomTabInset,       
   },
   seccionSuperior: {
@@ -16,7 +17,6 @@ export const styles = StyleSheet.create({
   },
   seccionSuperiorContenido: {
     flexGrow: 1,
-    zIndex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -80,7 +80,7 @@ export const styles = StyleSheet.create({
   },
   chipsContenedor: {
     flex:1,  
-    minHeight: 140,           
+    minHeight: 190,           
     backgroundColor: '#FBEEDC',
     borderRadius: 20,
     marginHorizontal: 16,

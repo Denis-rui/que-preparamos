@@ -28,3 +28,15 @@ export async function obtenerMiValoracion(
   );
   return respuesta.data.data;
 }
+
+export async function eliminarValoracion(
+  recetaId: number | string,
+): Promise<ValoracionReceta> {
+  const respuesta = await quePreparamos.delete<{
+    mensaje: string;
+    data: ValoracionReceta;
+  }>(`/recetas/${encodeURIComponent(String(recetaId))}/valoracion`, {
+    autenticar: true,
+  });
+  return respuesta.data.data;
+}

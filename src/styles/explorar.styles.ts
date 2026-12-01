@@ -26,8 +26,20 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   // El sombrero queda a la izquierda, centrado junto a las dos palabras.
-  marca: { flex: 1, minWidth: 0, paddingLeft: 84, paddingTop: 18, paddingBottom: 18 },
-  sombrero: { position: "absolute", width: 100, height: 100, left: -8, top: 15 },
+  marca: {
+    flex: 1,
+    minWidth: 0,
+    paddingLeft: 84,
+    paddingTop: 18,
+    paddingBottom: 18,
+  },
+  sombrero: {
+    position: "absolute",
+    width: 100,
+    height: 100,
+    left: -8,
+    top: 15,
+  },
   tituloCurvo: { width: "100%", height: 64, marginTop: -10 },
   subtituloCurvo: {
     width: "95%",
@@ -53,21 +65,16 @@ export const styles = StyleSheet.create({
       "4px 9px 14px rgba(65, 36, 18, 0.24), 1px 2px 4px rgba(65, 36, 18, 0.12)",
   },
   plato: { width: "100%", height: "100%", borderRadius: 100 },
-  buscador: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: "#DEDEDE",
-    borderRadius: 24,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+  separador: { height: 14 },
+  estadoActualizacion: { alignItems: "center", paddingVertical: 12, gap: 8 },
+  botonReintentar: {
+    backgroundColor: "#FF5008",
+    borderRadius: 14,
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 18,
   },
-  placeholder: {
-    flex: 1,
-    fontFamily: "Inter_400Regular",
-    color: "#8B8580",
-    fontSize: 12,
-  },
+  textoReintentar: { fontFamily: "Inter_600SemiBold", color: "#FFFFFF" },
   filtros: {
     flexDirection: "row",
     flexWrap: "wrap",

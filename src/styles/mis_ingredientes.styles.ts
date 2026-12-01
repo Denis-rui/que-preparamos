@@ -12,6 +12,11 @@ export const styles = StyleSheet.create({
   },
   seccionSuperior: {
     flex:1,
+    zIndex: 1,
+  },
+  seccionSuperiorContenido: {
+    flexGrow: 1,
+    zIndex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -74,7 +79,8 @@ export const styles = StyleSheet.create({
     marginTop: -16,
   },
   chipsContenedor: {
-    flex:1,             
+    flex:1,  
+    minHeight: 140,           
     backgroundColor: '#FBEEDC',
     borderRadius: 20,
     marginHorizontal: 16,
@@ -114,7 +120,7 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
   chip: {
-    width: 108,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -122,6 +128,9 @@ export const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 8,
+  },
+  chipRelleno: {
+    flex: 1,
   },
   chipTexto: {
     fontSize: 13,

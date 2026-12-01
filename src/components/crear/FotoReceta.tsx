@@ -4,6 +4,8 @@ import { Image } from "expo-image";
 import type { ImagePickerAsset } from "expo-image-picker";
 import {
   ActivityIndicator,
+  Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -14,7 +16,7 @@ interface Props {
   imagen: ImagePickerAsset | null;
   seleccionando: boolean;
   error: string | null;
-  seleccionarImagen: () => Promise<void>;
+  seleccionarImagen: (origen: "camara" | "galeria") => Promise<void>;
   quitarImagen: () => void;
 }
 
@@ -25,12 +27,31 @@ export const FotoReceta = ({
   seleccionarImagen,
   quitarImagen,
 }: Props) => {
+  const elegirOrigen = () => {
+    if (Platform.OS === "web") {
+      void seleccionarImagen("galeria");
+      return;
+    }
+
+    Alert.alert("Foto de la receta", "Elige de dónde quieres agregarla.", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Elegir de galería",
+        onPress: () => void seleccionarImagen("galeria"),
+      },
+      {
+        text: "Tomar foto",
+        onPress: () => void seleccionarImagen("camara"),
+      },
+    ]);
+  };
+
   return (
     <View style={styles.seccion}>
       <View style={styles.marco}>
         <Pressable
           onPress={() => {
-            seleccionarImagen();
+            elegirOrigen();
           }}
           disabled={seleccionando}
           accessibilityRole="button"

@@ -16,11 +16,21 @@ export interface UsuarioAuth {
   foto_perfil_url: string | null;
   rol: string;
   activo: boolean;
+  solo_google?: boolean;
+  google_vinculado?: boolean;
 }
 
 export interface RespuestaRegistro {
   mensaje: string;
   usuario: UsuarioAuth;
+}
+
+export interface SolicitudRegistro {
+  mensaje: string;
+  solicitud_id: string;
+  codigo_expira_en: string;
+  solicitud_expira_en: string;
+  reenviar_en: string;
 }
 
 export interface RespuestaLogin extends RespuestaRegistro {

@@ -1,8 +1,13 @@
 import { Mapper } from "@/mappers/mis-recetas.mapper";
+import { DatosFormularioReceta } from "@/types/formularioRecetas";
 import { DetalleMISRecetas } from "@/types/responses/detalleMisRecetas.response";
 import { MisRecetas } from "@/types/responses/mis-recetas.response";
 import { AxiosError } from "axios";
 import { quePreparamos } from "./cliente";
+import {
+  prepararContenidoReceta,
+  prepararMultipartReceta,
+} from "./contenidoReceta";
 
 export const obtenerMisRecetasApi = async (
   signal?: AbortSignal,
@@ -60,6 +65,8 @@ export const obtenerDetalleMiRecetaApi = async (
   if (
     !receta ||
     receta.id !== id ||
+    !Number.isSafeInteger(receta.version) ||
+    receta.version < 1 ||
     (receta.visibilidad !== "privada" && receta.visibilidad !== "publicada") ||
     !Array.isArray(receta.ingredientes) ||
     !Array.isArray(receta.pasos)
@@ -71,4 +78,36 @@ export const obtenerDetalleMiRecetaApi = async (
     ...receta,
     imagen_url: quePreparamos.getUri({ url: `mis-recetas/${id}/imagen` }),
   };
+};
+
+export const actualizarMiRecetaApi = async (
+  id: number,
+  version: number,
+  datos: DatosFormularioReceta,
+  comprobarCuenta: () => void,
+) => {
+  const contenido = { ...prepararContenidoReceta(datos), version };
+  const imagen = datos.imagen;
+
+  const cuerpo = imagen
+    ? await prepararMultipartReceta(contenido, imagen)
+    : contenido;
+
+  comprobarCuenta();
+
+  const { data } = await quePreparamos.request<DetalleMISRecetas>({
+    url: `mis-recetas/${id}`,
+    method: imagen ? "PUT" : "PATCH",
+    data: cuerpo,
+    autenticar: true,
+    timeout: imagen ? 60000 : 15000,
+  });
+
+  if (
+    data?.data?.id !== id ||
+    !Number.isSafeInteger(data.data.version) ||
+    data.data.version <= version
+  ) {
+    throw new AxiosError("Respuesta incompleta al actualizar.", "NO_DATA");
+  }
 };

@@ -8,6 +8,7 @@ export interface CuentaRecordada {
   name: string;
   email: string;
   photoUri?: string;
+  soloGoogle?: boolean;
 }
 
 function esCuenta(valor: unknown): valor is CuentaRecordada {
@@ -69,7 +70,7 @@ export function olvidarCuenta(cuenta: CuentaRecordada) {
 }
 
 export function guardarCuentaRecordada(
-  cuenta: Pick<CuentaRecordada, "id" | "name" | "email">,
+  cuenta: Pick<CuentaRecordada, "id" | "name" | "email"> & { solo_google?: boolean },
   opciones: {
     correoAnterior?: string;
     ultima?: boolean;
@@ -93,8 +94,14 @@ export function guardarCuentaRecordada(
         : correos.has(item.email.trim().toLowerCase());
     const posicion = cuentas.findIndex(coincide);
     // Un registro sin ID no borra el ID de una cuenta que ya conocemos.
-    const id = cuenta.id ?? cuentas.find(coincide)?.id;
-    const recordada = { id, name: cuenta.name, email: cuenta.email };
+    const anterior = cuentas.find(coincide);
+    const id = cuenta.id ?? anterior?.id;
+    const recordada = {
+      id,
+      name: cuenta.name,
+      email: cuenta.email,
+      soloGoogle: cuenta.solo_google ?? anterior?.soloGoogle,
+    };
     const nuevas = cuentas.filter((item) => !coincide(item));
     nuevas.splice(posicion < 0 ? nuevas.length : posicion, 0, recordada);
     if (opciones.sigueSesion && !(await opciones.sigueSesion())) return;

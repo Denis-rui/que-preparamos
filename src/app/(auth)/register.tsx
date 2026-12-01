@@ -1,7 +1,11 @@
+import { iniciarRegistro } from "@/api/auth";
+import { VerificacionRegistro } from "@/components/auth/VerificacionRegistro";
 import { AppButton } from "@/components/ui/appButton";
 import { BotonVolver } from "@/components/ui/botonVolver";
 import { getRegisterStyles } from "@/styles/register.styles";
 import { guardarCuentaRecordada } from "@/storage/cuentas";
+import type { SolicitudRegistro, UsuarioAuth } from "@/types/auth";
+import { useMutation } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useRef, useState } from "react";
@@ -22,8 +26,6 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { registrarUsuario } from "../../api/auth";
-import { useMutation } from "@tanstack/react-query";
 
 type FormData = {
   nombre: string;
@@ -42,7 +44,7 @@ type FormErrors = {
 
 export default function Register() {
   const registro = useMutation({
-    mutationFn: registrarUsuario,
+    mutationFn: iniciarRegistro,
     retry: false,
     networkMode: "always",
     // Liberamos los datos de registro al terminar, sin conservar contraseñas.
@@ -64,7 +66,11 @@ export default function Register() {
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [solicitud, setSolicitud] = useState<{
+    datos: SolicitudRegistro;
+    correo: string;
+  } | null>(null);
+  const enviando = useRef(false);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const styles = getRegisterStyles(height - insets.top - insets.bottom);
@@ -78,7 +84,7 @@ export default function Register() {
 
     if (!formData.email.trim()) {
       newErrors.email = "El email es obligatorio";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = "Ingresa un email válido";
     }
 
@@ -117,28 +123,47 @@ export default function Register() {
   };
 
   const handleSubmit = async () => {
+    if (enviando.current) return;
     setServerError(null);
     if (!validateForm()) return;
 
-    setIsLoading(true);
-    // Integracion de api registrar
+    enviando.current = true;
+    Keyboard.dismiss();
+    const correo = formData.email.trim();
     try {
       const respuesta = await registro.mutateAsync({
-        name: formData.nombre,
-        email: formData.email,
+        name: formData.nombre.trim(),
+        email: correo,
         password: formData.password,
         password_confirmation: formData.confirmPassword,
       });
-      // Recordamos los datos confirmados por el servidor, sin iniciar sesión.
-      await guardarCuentaRecordada(respuesta.usuario).catch(() => undefined);
-      router.replace("/login");
+      setFormData((datos) => ({ ...datos, password: "", confirmPassword: "" }));
+      setShowPassword(false);
+      setFocusedField(null);
+      setSolicitud({ datos: respuesta, correo });
     } catch (error: unknown) {
-      setServerError(error instanceof Error ? error.message : "No pudimos registrar la cuenta.");
+      setServerError(error instanceof Error ? error.message : "No pudimos iniciar el registro.");
     } finally {
       registro.reset();
-      setIsLoading(false);
+      enviando.current = false;
     }
   };
+
+  async function finalizarRegistro(usuario: UsuarioAuth) {
+    await guardarCuentaRecordada(usuario).catch(() => undefined);
+    router.replace("/login");
+  }
+
+  if (solicitud) {
+    return (
+      <VerificacionRegistro
+        solicitudInicial={solicitud.datos}
+        correo={solicitud.correo}
+        alVolver={() => setSolicitud(null)}
+        alConfirmar={finalizarRegistro}
+      />
+    );
+  }
 
   const getInputStyle = (field: string, hasError: boolean) => [
     styles.inputRow,
@@ -461,8 +486,8 @@ export default function Register() {
                 <AppButton
                   label="Registrarme"
                   onPress={handleSubmit}
-                  loading={isLoading}
-                  loadingLabel="Creando cuenta..."
+                  loading={registro.isPending}
+                  loadingLabel="Solicitando código..."
                   icon={
                     <Image
                       source={require("../../assets/SVG/iconos/flecha_ingresar.svg")}

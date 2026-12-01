@@ -1,14 +1,17 @@
 import { CLAVE_CUENTAS } from "@/config/cliente-query";
+import { BotonGoogle } from "@/components/auth/BotonGoogle";
+import { useLogin } from "@/hooks/useLogin";
 import {
   leerCuentasGuardadas,
   leerUltimaCuenta,
   olvidarCuenta,
 } from "@/storage/cuentas";
+import { googleDisponible, obtenerIdTokenGoogle } from "@/utils/googleAuth";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { Href, router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -42,6 +45,9 @@ export default function Login() {
     restablecida?: string;
   }>();
   const [notice, setNotice] = useState("");
+  const { submitGoogle } = useLogin();
+  const [ingresandoGoogle, setIngresandoGoogle] = useState(false);
+  const googleEnCurso = useRef(false);
 
   // const [showOterAccounts, setShowOtherAccounts] = useState(false);
   const [cuentaAOlvidar, setCuentaAOlvidar] =
@@ -53,7 +59,7 @@ export default function Login() {
     gcTime: 0,
     onSuccess: () => setCuentaAOlvidar(null),
   });
-  const isLoading = olvidar.isPending;
+  const isLoading = olvidar.isPending || ingresandoGoogle;
   const cuentas = useQuery({
     queryKey: CLAVE_CUENTAS,
     queryFn: leerCuentasGuardadas,
@@ -103,6 +109,11 @@ export default function Login() {
 
       if (!activo) return;
       setNotice("Tu sesión ya no es válida. Inicia sesión nuevamente.");
+      if (cuenta?.soloGoogle) {
+        setNotice("Tu sesión venció. Continúa con Google para volver a entrar.");
+        router.setParams({ sesionVencida: undefined });
+        return;
+      }
       setAlturaFondoModal(alturaDisponible);
       setCuentaSeleccionada(cuenta);
       setModalActivo(cuenta ? "guardada" : "otra");
@@ -117,6 +128,11 @@ export default function Login() {
   }, [sesionVencida, alturaDisponible]);
 
   function abrirModalCuenta(cuenta: CuentaGuardadaData) {
+    if (cuenta.soloGoogle) {
+      void entrarConGoogle();
+      return;
+    }
+
     setAlturaFondoModal(alturaDisponible);
     setCuentaSeleccionada(cuenta);
     setModalActivo("guardada");
@@ -141,7 +157,7 @@ export default function Login() {
 
   // Se ejecuta cuando LoginModal logra iniciar sesión (cuenta guardada u otra cuenta)
   async function handleLoginExitoso() {
-    // useLogin ya guardó la cuenta; aquí solo cerramos el modal y navegamos.
+    // La sesión ya está guardada cuando se llega a esta pantalla.
     const destino =
       typeof volverA === "string" &&
       (volverA === "/(tabs)/crear" ||
@@ -157,6 +173,29 @@ export default function Login() {
       return;
     }
     reiniciarNavegacion("/(tabs)", destino as Href | undefined);
+  }
+
+  async function entrarConGoogle() {
+    if (googleEnCurso.current) return;
+    if (!googleDisponible) {
+      setNotice("Usa una compilación de la app con acceso a Google para ingresar a esta cuenta.");
+      return;
+    }
+
+    googleEnCurso.current = true;
+    setIngresandoGoogle(true);
+    setNotice("");
+    try {
+      const idToken = await obtenerIdTokenGoogle();
+      if (!idToken) return;
+      await submitGoogle(idToken);
+      await handleLoginExitoso();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No pudimos iniciar sesión con Google.");
+    } finally {
+      googleEnCurso.current = false;
+      setIngresandoGoogle(false);
+    }
   }
 
   return (
@@ -326,6 +365,11 @@ export default function Login() {
               />
               <Text style={styles.otherAccountText}>Usar otra cuenta</Text>
             </Pressable>
+            <BotonGoogle
+              onPress={entrarConGoogle}
+              deshabilitado={isLoading}
+              cargando={ingresandoGoogle}
+            />
             {isLoading || notice ? (
               <Text accessibilityLiveRegion="polite" style={styles.notice}>
                 {isLoading ? "Iniciando sesión..." : notice}

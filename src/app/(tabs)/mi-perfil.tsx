@@ -62,26 +62,22 @@ export default function MiPerfil() {
     sinConexion || consulta.isPaused || esFalloDeConexion(consulta.error);
   // Si la consulta está esperando internet, no la mostramos como si estuviera cargando.
   const loading =
-    dispositivo.isPending || dispositivo.isFetching ||
+    dispositivo.isPending ||
     (!dispositivo.isError && cargaMinimaPerfil) ||
-    (haySesion && consulta.isPending && consulta.isFetching);
+    (haySesion && !consulta.isFetchedAfterMount && consulta.isFetching);
   const cantidadGuardadas = dispositivo.data?.cantidad ?? null;
   const cargandoGuardadas = dispositivo.isFetching;
   const errorInicial = !datos && (consulta.isError || dispositivo.isError);
   const esperandoConexion = haySesion && !datos && consulta.isPaused;
   const actualizandoPerfil =
-    !sinConexion &&
-    (avisoReconexion || (Boolean(datos) && consulta.isFetching));
+    !sinConexion && avisoReconexion;
 
-  useFocusEffect(
-    useCallback(() => {
-      // Al entrar al perfil, dejamos el mensaje visible al menos 2 segundos, con cuenta o sin ella.
-      setCargaMinimaPerfil(true);
-      const timer = setTimeout(() => setCargaMinimaPerfil(false), 2000);
-      // Si salimos de la pestaña antes, cancelamos el tiempo pendiente.
-      return () => clearTimeout(timer);
-    }, []),
-  );
+  useEffect(() => {
+    // La espera de 2 segundos es solo para la primera visita, con cuenta o sin ella.
+    // Cambiar de pestaña no vuelve a empezar el tiempo.
+    const timer = setTimeout(() => setCargaMinimaPerfil(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

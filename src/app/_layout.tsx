@@ -17,6 +17,7 @@ import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { ProtectorSalidaProvider } from "@/components/crear/protectorSalida";
 import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
+import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -46,6 +47,7 @@ export default function RootLayout() {
             <AnimatedSplashOverlay ready={fontsLoaded} />
             {fontsLoaded && (
               <ProtectorSalidaProvider>
+                <SincronizacionFavoritos />
                 <Stack
                   // initialRouteName="(auth)"
                   screenOptions={{ headerShown: false }}
@@ -66,4 +68,9 @@ export default function RootLayout() {
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
+}
+
+function SincronizacionFavoritos() {
+  useSincronizarFavoritos();
+  return null;
 }

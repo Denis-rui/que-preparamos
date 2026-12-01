@@ -1,14 +1,15 @@
-import { styles as s, coloresTextoBoton } from "@/styles/favoritos.styles";
 import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { BotonVolver } from "@/components/ui/botonVolver";
 import { useConexion } from "@/hooks/useConexion";
 import { useListaFavoritosLocales } from "@/hooks/useListaFavoritosLocales";
+import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import {
   quitarFavoritos,
   vaciarFavoritos,
   verificarFavoritos,
   type ListaFavoritos,
 } from "@/storage/favoritos";
+import { coloresTextoBoton, styles as s } from "@/styles/favoritos.styles";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useFocusEffect } from "expo-router";
@@ -40,12 +41,18 @@ export default function Favoritos() {
   const { sinConexion } = useConexion();
   const cliente = useQueryClient();
   const { lista, clave, consulta, identidad } = useListaFavoritosLocales();
+  const sincronizacion = useSincronizarFavoritos(false);
   const items = consulta.data ?? [];
   const [seleccionando, setSeleccionando] = useState(false);
   const [seleccionados, setSeleccionados] = useState<number[]>([]);
   const [confirmacion, setConfirmacion] = useState<Eliminacion | null>(null);
   const [errorDisponibilidad, setErrorDisponibilidad] = useState("");
   const [revision, setRevision] = useState(0);
+  const [cambioFavoritos, setCambioFavoritos] = useState<{ identidad: string } | null>(null);
+  const listaAnterior = useRef<{ identidad: string; ids: string } | null>(null);
+  const identidadLista = JSON.stringify([lista?.clave, lista?.token]);
+  const idsFavoritos = items.map((item) => item.id).sort((a, b) => a - b).join(",");
+  const mostrarSincronizacion = !!lista?.token && cambioFavoritos?.identidad === identidadLista;
   const bloqueado = useRef(false);
   const idsSeleccionados = items
     .filter((item) => seleccionados.includes(item.id))
@@ -59,11 +66,31 @@ export default function Favoritos() {
     setConfirmacion(null);
   }, [lista?.clave, lista?.token]);
 
+  useEffect(() => {
+    if (!consulta.isSuccess) return;
+    const anterior = listaAnterior.current;
+    listaAnterior.current = { identidad: identidadLista, ids: idsFavoritos };
+    if (!anterior || anterior.identidad !== identidadLista) {
+      setCambioFavoritos(null);
+      return;
+    }
+    // Solo avisamos si se añadió o quitó una receta.
+    if (lista?.token && anterior.ids !== idsFavoritos) {
+      setCambioFavoritos({ identidad: identidadLista });
+    }
+  }, [consulta.isSuccess, identidadLista, idsFavoritos, lista?.token]);
+
+  useEffect(() => {
+    if (!cambioFavoritos) return;
+    const temporizador = setTimeout(() => setCambioFavoritos(null), 5000);
+    return () => clearTimeout(temporizador);
+  }, [cambioFavoritos]);
+
   useFocusEffect(
     useCallback(() => {
       let activo = true;
       setErrorDisponibilidad("");
-      if (lista && !sinConexion) {
+      if (lista && !lista.token && !sinConexion) {
         void (async () => {
           try {
             await verificarFavoritos(lista);
@@ -93,6 +120,10 @@ export default function Favoritos() {
     onSuccess: async () => {
       setSeleccionados([]);
       setSeleccionando(false);
+      void cliente.invalidateQueries(
+        { queryKey: ["favoritos-locales", "sincronizacion"] },
+        { cancelRefetch: false },
+      );
       await Promise.all([
         cliente.invalidateQueries({
           queryKey: ["favoritos-locales", "contenido"],
@@ -143,10 +174,38 @@ export default function Favoritos() {
         <BotonVolver />
         <Text style={s.titulo}>Favoritos</Text>
       </View>
-      <Text style={s.aviso}>
-        {sinConexion ? "Sin conexión · " : ""}Guardados en este dispositivo. La
-        sincronización entre dispositivos aún no está disponible.
-      </Text>
+      {(!lista?.token || mostrarSincronizacion) && (
+        <Text style={s.aviso} accessibilityLiveRegion="polite">
+          {!lista?.token
+            ? "Tus favoritos se guardan aqui. Inicia sesion para verlos en otros dispositivos."
+            : sinConexion || sincronizacion.isPaused
+              ? "Sin conexión. Guardaremos tus cambios cuando tengas conexion a internet."
+              : sincronizacion.isFetching
+                ? "Actualizando tus favoritos."
+                : sincronizacion.isError ||
+                  (sincronizacion.data?.pendientes ?? 0) > 0
+                  ? "Hay cambios pendientes de sincronizar. Tus favoritos siguen guardados aqui."
+                  : sincronizacion.data
+                    ? sincronizacion.data.descargasPendientes > 0
+                      ? "Favoritos sincronizados. Faltan algunas descargas para consultarlos sin conexión."
+                      : sincronizacion.data.soloLocales > 0
+                        ? "Favoritos sincronizados. Los avisos antiguos de recetas eliminadas se conservan solo en este dispositivo."
+                        : "Tus favoritos están sincronizados y puedes consultarlos sin conexión."
+                    : "Preparando la sincronización de tus favoritos…"}
+        </Text>
+      )}
+      {mostrarSincronizacion && (
+        <View style={[s.botonesFila, s.sincronizacion]}>
+          <BotonFavoritos
+            texto="Sincronizar"
+            icono="sync-outline"
+            disabled={sinConexion || sincronizacion.isPaused || sincronizacion.isFetching}
+            onPress={() => {
+              void sincronizacion.refetch({ cancelRefetch: false });
+            }}
+          />
+        </View>
+      )}
       {items.length > 0 && (
         <View style={s.herramientas}>
           <View style={s.resumenColeccion}>
@@ -289,22 +348,34 @@ export default function Favoritos() {
               <View style={[s.tarjeta, seleccionado && s.tarjetaSeleccionada]}>
                 <Pressable
                   disabled={
-                    ocupado || (seleccionando ? !preparado : !item.receta)
+                    ocupado ||
+                    (seleccionando
+                      ? !preparado
+                      : !item.receta &&
+                      (!item.pendienteDescarga || sinConexion))
                   }
                   accessibilityRole={seleccionando ? "checkbox" : "button"}
                   accessibilityState={
                     seleccionando
                       ? { checked: seleccionado, disabled: !preparado }
-                      : { disabled: ocupado || !item.receta }
+                      : {
+                        disabled:
+                          ocupado ||
+                          (!item.receta &&
+                            (!item.pendienteDescarga || sinConexion)),
+                      }
                   }
                   accessibilityLabel={`${seleccionando ? "Seleccionar" : "Abrir"} ${item.nombre}`}
                   onPress={() =>
                     seleccionando
                       ? alternarSeleccion(item.id)
                       : router.push({
-                          pathname: "/receta/[id]",
-                          params: { id: String(item.id), local: "1" },
-                        })
+                        pathname: "/receta/[id]",
+                        params: {
+                          id: String(item.id),
+                          local: item.receta ? "1" : undefined,
+                        },
+                      })
                   }
                 >
                   {seleccionando && (
@@ -332,13 +403,20 @@ export default function Favoritos() {
                       </Text>
                     </View>
                   )}
-                  {item.receta ? (
-                    <FotoReceta uri={item.receta.imagen_url} style={s.foto} />
+                  {item.receta || item.pendienteDescarga ? (
+                    <FotoReceta
+                      uri={item.receta?.imagen_url ?? item.imagenRemota}
+                      style={s.foto}
+                    />
                   ) : null}
                   <Text style={s.nombre}>{item.nombre}</Text>
                   <Text style={s.descripcion}>
                     {item.aviso ??
-                      `${item.receta?.tiempo_preparacion} min · Disponible sin conexión`}
+                      (item.pendienteDescarga
+                        ? "Guardada en tu cuenta · Copia pendiente de descargar"
+                        : item.imagenPendiente
+                          ? `${item.receta?.tiempo_preparacion} min · Detalle guardado, foto pendiente`
+                          : `${item.receta?.tiempo_preparacion} min · Disponible sin conexión`)}
                   </Text>
                 </Pressable>
                 {!seleccionando && (
@@ -430,7 +508,9 @@ export default function Favoritos() {
                 {confirmacion?.cantidad === 1
                   ? "receta y su copia descargada"
                   : "recetas y sus copias descargadas"}{" "}
-                de esta lista.
+                {lista?.token
+                  ? "de tu cuenta y de este dispositivo."
+                  : "de esta lista."}
               </Text>
               <View style={s.botonesFila}>
                 <BotonFavoritos

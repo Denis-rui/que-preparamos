@@ -7,8 +7,8 @@ import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'unspecified' ? 'light' : scheme;
+  // React Native puede devolver null si el sistema no indica un tema.
+  const theme = useColorScheme() ?? "light";
 
   return Colors[theme];
 }

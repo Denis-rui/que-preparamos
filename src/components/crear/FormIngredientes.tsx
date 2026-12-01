@@ -15,6 +15,7 @@ interface Props {
   agregarIngrediente: (ingrediente: IngredienteFormulario) => void;
   quitarIngrediente: (id: number) => void;
   edicion: IngredienteEnEdicion;
+  actualizarIngrediente?: (ingrediente: IngredienteFormulario) => void;
   actualizarEdicion: (cambios: Partial<IngredienteEnEdicion>) => void;
 }
 
@@ -26,6 +27,7 @@ export const FormIngredientes = ({
   agregarIngrediente,
   quitarIngrediente,
   edicion,
+  actualizarIngrediente,
   actualizarEdicion,
 }: Props) => {
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +62,26 @@ export const FormIngredientes = ({
     setNotas("");
     setError(null);
   };
+  const ingredienteExistente = actualizarIngrediente
+    ? ingredientes.find((item) => item.id === seleccionado?.id)
+    : undefined;
 
   const seleccionarIngrediente = (ingrediente: Ingredientes) => {
-    setSeleccionado(ingrediente);
+    const anterior = actualizarIngrediente
+      ? ingredientes.find((item) => item.id === ingrediente.id)
+      : undefined;
+
+    actualizarEdicion({
+      seleccionado: ingrediente,
+      cantidad: anterior?.cantidad ?? "",
+      unidad: anterior?.unidad ?? "",
+      notas: anterior?.notas ?? "",
+    });
+    setError(null);
+  };
+
+  const cancelarIngrediente = () => {
+    setSeleccionado(null);
     limpiarCampos();
   };
 
@@ -71,7 +90,10 @@ export const FormIngredientes = ({
       setError("Debe seleccionar un ingrediente");
       return;
     }
-    if (ingredientes.some((item) => item.id === seleccionado.id)) {
+    if (
+      !ingredienteExistente &&
+      ingredientes.some((item) => item.id === seleccionado.id)
+    ) {
       setError("El ingrediente ya ha sido agregado");
       return;
     }
@@ -93,15 +115,19 @@ export const FormIngredientes = ({
       return;
     }
 
-    agregarIngrediente({
+    const datosIngrediente = {
       id: seleccionado.id,
       nombre: seleccionado.nombre,
       cantidad: textoCantidad,
-      unidad: unidad,
-      notas: notas,
-    });
-    setSeleccionado(null);
-    limpiarCampos();
+      unidad,
+      notas,
+    };
+    if (ingredienteExistente && actualizarIngrediente) {
+      actualizarIngrediente(datosIngrediente);
+    } else {
+      agregarIngrediente(datosIngrediente);
+    }
+    cancelarIngrediente();
   };
 
   return (
@@ -154,9 +180,28 @@ export const FormIngredientes = ({
                     </Text>
                   )}
                 </View>
+                {actualizarIngrediente && (
+                  <Pressable
+                    onPress={() => seleccionarIngrediente(ingrediente)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Editar ${ingrediente.nombre}`}
+                    style={styles.quitar}
+                  >
+                    <Ionicons
+                      name="pencil-outline"
+                      size={24}
+                      color={TemaFormulario.colores.acento}
+                    />
+                  </Pressable>
+                )}
 
                 <Pressable
-                  onPress={() => quitarIngrediente(ingrediente.id)}
+                  onPress={() => {
+                    if (ingredienteExistente?.id === ingrediente.id) {
+                      cancelarIngrediente();
+                    }
+                    quitarIngrediente(ingrediente.id);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={`Quitar ${ingrediente.nombre}`}
                   hitSlop={8}
@@ -238,7 +283,21 @@ export const FormIngredientes = ({
         </Text>
       )}
 
-      <AppButton label="Agregar ingrediente" onPress={agregar} />
+      <AppButton
+        label={
+          ingredienteExistente
+            ? "Actualizar ingrediente"
+            : "Agregar ingrediente"
+        }
+        onPress={agregar}
+      />
+      {actualizarIngrediente && seleccionado && (
+        <AppButton
+          label="Cancelar cambios del ingrediente"
+          variant="secundario"
+          onPress={cancelarIngrediente}
+        />
+      )}
     </View>
   );
 };

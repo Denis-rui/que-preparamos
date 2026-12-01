@@ -1,4 +1,6 @@
+import { DatosFormularioReceta } from "@/types/formularioRecetas";
 import { MisRecetas } from "@/types/mis-recetas";
+import { Data } from "@/types/responses/detalleMisRecetas.response";
 import { Datum } from "@/types/responses/mis-recetas.response";
 
 export class Mapper {
@@ -20,6 +22,37 @@ export class Mapper {
       creada: new Date(data.created_at),
       actualizada: new Date(data.updated_at),
       publicada: data.publicada_en ? new Date(data.publicada_en) : null,
+    };
+  }
+
+  // Adapta el detalle de Laravel a los campos que usan Crear y Editar.
+
+  static detalleAFormulario(receta: Data): DatosFormularioReceta {
+    return {
+      nombre: receta.nombre,
+      descripcion: receta.descripcion,
+
+      porciones: String(receta.porciones),
+      tiempoPreparacion: String(receta.tiempo_preparacion),
+      tips: receta.tips ?? "",
+
+      categoriaId: receta.categoria?.id ?? null,
+      subcategoriaId: receta.subcategoria?.id ?? null,
+
+      ingredientes: receta.ingredientes.map((item) => ({
+        id: item.ingrediente_id,
+        nombre: item.nombre,
+        cantidad: item.cantidad === null ? "" : String(item.cantidad),
+        unidad: item.unidad ?? "",
+        notas: item.notas ?? "",
+      })),
+
+      pasos: receta.pasos.map((paso) => ({
+        id: paso.orden,
+        instruccion: paso.instruccion,
+      })),
+
+      imagen: null,
     };
   }
 }

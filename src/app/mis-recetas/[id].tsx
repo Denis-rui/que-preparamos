@@ -37,7 +37,7 @@ const DetalleMiReceta = () => {
   return (
     <SafeAreaView style={styles.contenedor}>
       <View style={styles.header}>
-        <BotonVolver variante="blanco" rutaAlternativa="/mis-recetas" />
+        <BotonVolver variante="blanco" rutaAlternativa="/mis-recetas/[id]" />
         <Text accessibilityRole="header" style={styles.titulo}>
           Mi receta
         </Text>
@@ -223,7 +223,18 @@ function DetalleConSesion({
           />
         </Pressable>
 
-        {gestionAbierta && <BotonesMisRecetas receta={receta} />}
+        {gestionAbierta && (
+          <BotonesMisRecetas
+            receta={receta}
+            manejadores={{
+              editar: (propia) =>
+                router.push({
+                  pathname: "/mis-recetas/editar/[id]",
+                  params: { id: propia.id },
+                }),
+            }}
+          />
+        )}
       </View>
 
       <ContenidoReceta

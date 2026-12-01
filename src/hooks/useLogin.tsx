@@ -1,5 +1,5 @@
-import { AuthError, iniciarSesion } from "@/api/auth";
-import type { DatosLogin } from "@/types/auth";
+import { AuthError, iniciarSesion, iniciarSesionGoogle } from "@/api/auth";
+import type { DatosLogin, RespuestaLogin } from "@/types/auth";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -20,6 +20,31 @@ export function useLogin(cuentaGuardada = false) {
   const [error, setError] = useState<string | null>(null);
   const [credencialesRechazadas, setCredencialesRechazadas] = useState(false);
   const clienteQuery = useQueryClient();
+
+  async function guardarSesion(respuesta: RespuestaLogin) {
+    if (typeof respuesta.token !== "string" || !respuesta.token.trim()) {
+      throw new Error("No se recibió un token válido.");
+    }
+    const usuario = respuesta.usuario;
+    if (
+      !usuario ||
+      !Number.isSafeInteger(usuario.id) ||
+      usuario.id <= 0 ||
+      typeof usuario.name !== "string" ||
+      typeof usuario.email !== "string" ||
+      usuario.activo !== true
+    ) {
+      throw new Error("El servidor no devolvió una cuenta válida.");
+    }
+
+    await guardarToken(respuesta.token);
+    await recordarPerfil(usuario, respuesta.token);
+    if ((await obtenerToken()) !== respuesta.token) {
+      throw new Error("La sesión cambió. Inténtalo nuevamente.");
+    }
+    clienteQuery.setQueryData<Perfil | null>(CLAVE_SESION, usuario);
+    return respuesta;
+  }
 
   async function ejecutarLogin({ email, password }: LoginCredentials) {
     setError(null);
@@ -131,6 +156,10 @@ export function useLogin(cuentaGuardada = false) {
     }
   }
 
+  async function submitGoogle(idToken: string) {
+    return guardarSesion(await iniciarSesionGoogle(idToken));
+  }
+
   function resetError() {
     setError(null);
     setCredencialesRechazadas(false);
@@ -138,6 +167,7 @@ export function useLogin(cuentaGuardada = false) {
 
   return {
     submit,
+    submitGoogle,
     loading: consulta.isPending,
     error,
     resetError,

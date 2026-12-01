@@ -5,6 +5,8 @@ export type Perfil = {
   foto_perfil_url: string | null;
   rol: string;
   activo: boolean;
+  solo_google?: boolean;
+  google_vinculado?: boolean;
 };
 
 // Datos que presentan la pantalla y el formulario de edición.

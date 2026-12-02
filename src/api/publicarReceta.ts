@@ -1,3 +1,7 @@
+import type {
+  Data,
+  SolicitudPendiente,
+} from "@/types/responses/detalleMisRecetas.response";
 import { AxiosError } from "axios";
 import { quePreparamos } from "./cliente";
 
@@ -8,24 +12,29 @@ export type EstadoPublicacion =
   | "aprobada"
   | "cancelada";
 
-interface RespuestaPublicacion {
-  receta?: {
-    id: number;
-    visibilidad: string;
-  };
+type DatosRecetaPublicada = Pick<Data, "id" | "visibilidad"> &
+  Partial<Pick<Data, "version" | "publicada_en" | "updated_at">>;
 
+export type ResultadoPublicacion =
+  | { estado: "publicada"; receta: DatosRecetaPublicada }
+  | { estado: "pendiente"; solicitud: SolicitudPendiente }
+  | { estado: "aprobada" | "rechazada" | "cancelada" };
+
+interface RespuestaPublicacion {
+  receta?: DatosRecetaPublicada;
   solicitud?: {
     id: number;
     receta_id: number;
     tipo: string;
     estado: string;
+    created_at?: string | null;
   };
 }
 
 export const publicarReceta = async (
   recetaId: number,
   clave: string,
-): Promise<EstadoPublicacion> => {
+): Promise<ResultadoPublicacion> => {
   const respuesta = await quePreparamos.post<RespuestaPublicacion>(
     `/mis-recetas/${recetaId}/publicar`,
     {
@@ -41,7 +50,7 @@ export const publicarReceta = async (
     json?.receta?.id === recetaId &&
     json.receta.visibilidad === "publicada"
   ) {
-    return "publicada";
+    return { estado: "publicada", receta: json.receta };
   }
 
   const solicitud = json?.solicitud;
@@ -54,10 +63,19 @@ export const publicarReceta = async (
   ) {
     switch (solicitud.estado) {
       case "pendiente":
+        return {
+          estado: "pendiente",
+          solicitud: {
+            id: solicitud.id,
+            tipo: "publicacion",
+            estado: "pendiente",
+            created_at: solicitud.created_at ?? null,
+          },
+        };
       case "rechazada":
       case "aprobada":
       case "cancelada":
-        return solicitud.estado;
+        return { estado: solicitud.estado };
     }
   }
   throw new AxiosError(

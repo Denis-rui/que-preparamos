@@ -6,10 +6,12 @@ import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { DatosReceta } from "@/components/recetas/InformacionReceta";
 import { AppButton } from "@/components/ui/appButton";
 import { BotonVolver } from "@/components/ui/botonVolver";
+import { TemaFormulario } from "@/constants/theme";
 import useAccesoCrear from "@/hooks/useAccesoCrear";
 import useCabecerasImagenReceta from "@/hooks/useCabecerasImagenReceta";
 import { useConexion } from "@/hooks/useConexion";
 import useDetalleMiReceta from "@/hooks/useDetalleMiReceta";
+import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
 import { styles } from "@/styles/receta.styles";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -93,6 +95,7 @@ function DetalleConSesion({
   const { cabecerasImagen, errorCabeceraImagen } =
     useCabecerasImagenReceta(usuarioId);
   const { sinConexion } = useConexion();
+  const publicacion = usePublicarMiReceta(usuarioId);
   const { receta } = consulta;
   const actualizar = () => {
     void consulta.refetch({ cancelRefetch: false });
@@ -137,6 +140,19 @@ function DetalleConSesion({
       }
     >
       {aviso && <Text style={styles.estadoTexto}>{aviso}</Text>}
+
+      {publicacion.mensaje && (
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityRole={publicacion.hayError ? "alert" : undefined}
+          style={[
+            styles.estadoTexto,
+            publicacion.hayError && { color: TemaFormulario.colores.error },
+          ]}
+        >
+          {publicacion.mensaje}
+        </Text>
+      )}
 
       {/* La foto espera a que estén listas las cabeceras de la cuenta. */}
       <FotoReceta
@@ -226,12 +242,14 @@ function DetalleConSesion({
         {gestionAbierta && (
           <BotonesMisRecetas
             receta={receta}
+            publicando={publicacion.recetaEnPublicacion === receta.id}
             manejadores={{
               editar: (propia) =>
                 router.push({
                   pathname: "/mis-recetas/editar/[id]",
                   params: { id: propia.id },
                 }),
+              publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
               "ver-solicitud": (propia) => {
                 if (propia.solicitud_pendiente) {
                   router.push({

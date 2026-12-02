@@ -1,6 +1,7 @@
 import { TemaFormulario } from "@/constants/theme";
 import { useConexion } from "@/hooks/useConexion";
 import useMisRecetas from "@/hooks/useMisRecetas";
+import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { Ionicons } from "@expo/vector-icons";
 import { isAxiosError } from "axios";
@@ -27,6 +28,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   const [texto, setTexto] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const { sinConexion } = useConexion();
+  const publicacion = usePublicarMiReceta(usuarioId);
   const [verBorradores, setVerBorradores] = useState(false);
   const {
     consultaGuardada: consulta,
@@ -168,6 +170,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
         cargarMas={cargarMas}
         cargarAutomaticamente={cargarAutomaticamente}
         cabecerasImagen={cabecerasImagen}
+        recetaEnPublicacion={publicacion.recetaEnPublicacion}
         enAbrir={(id) => {
           router.push({
             pathname: "/mis-recetas/[id]",
@@ -180,6 +183,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
               pathname: "/mis-recetas/editar/[id]",
               params: { id: receta.id },
             }),
+          publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
           "ver-solicitud": (receta) => {
             if (receta.solicitud_pendiente) {
               router.push({
@@ -329,6 +333,18 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
           {errorCabeceraImagen && (
             <Text accessibilityRole="alert" style={s.texto}>
               {errorCabeceraImagen}
+            </Text>
+          )}
+          {publicacion.mensaje && (
+            <Text
+              accessibilityLiveRegion="polite"
+              accessibilityRole={publicacion.hayError ? "alert" : undefined}
+              style={[
+                s.texto,
+                publicacion.hayError && { color: TemaFormulario.colores.error },
+              ]}
+            >
+              {publicacion.mensaje}
             </Text>
           )}
           {mostrarContenido()}

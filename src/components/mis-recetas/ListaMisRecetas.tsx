@@ -25,6 +25,7 @@ interface Props {
   enAbrir: (id: number) => void;
   manejadores?: ManejadoresReceta<MisRecetas>;
   textoPublicar?: string;
+  recetaEnPublicacion?: number;
 }
 
 const ListaMisRecetas = ({
@@ -40,6 +41,7 @@ const ListaMisRecetas = ({
   enAbrir,
   manejadores,
   textoPublicar = "Publicar",
+  recetaEnPublicacion,
 }: Props) => {
   return (
     <FlatList
@@ -85,10 +87,11 @@ const ListaMisRecetas = ({
       renderItem={({ item }) => {
         const privada = item.visibilidad === "privada";
         const solicitud = item.solicitud_pendiente;
+        const publicando = recetaEnPublicacion === item.id;
         const acciones = obtenerAccionesReceta(
           item.visibilidad,
           Boolean(solicitud),
-          textoPublicar,
+          publicando ? "Publicando…" : textoPublicar,
         );
 
         const abrirDetalle = () => enAbrir(item.id);
@@ -160,8 +163,8 @@ const ListaMisRecetas = ({
                     <View style={[s.etiqueta, s.etiquetaRevision]}>
                       <Text style={s.textoRevision}>
                         {solicitud.tipo === "publicacion"
-                          ? "En revision"
-                          : "Correccion en revision"}
+                          ? "En revisión"
+                          : "Corrección en revisión"}
                       </Text>
                     </View>
                   )}
@@ -185,19 +188,24 @@ const ListaMisRecetas = ({
             <View style={s.acciones}>
               {acciones.map((accion) => {
                 const ejecutar = manejadores?.[accion.tipo];
+                const bloqueada =
+                  !ejecutar || (publicando && accion.tipo === "editar");
                 return (
                   <Pressable
                     key={accion.tipo}
                     accessibilityRole="button"
                     accessibilityLabel={`${accion.etiqueta}: ${item.nombre}`}
-                    accessibilityState={{ disabled: !ejecutar }}
-                    disabled={!ejecutar}
+                    accessibilityState={{
+                      disabled: bloqueada,
+                      busy: publicando && accion.tipo === "publicar",
+                    }}
+                    disabled={bloqueada}
                     onPress={() => ejecutar?.(item)}
                     style={({ pressed }) => [
                       s.botonAccion,
                       accion.principal && s.botonAccionPrincipal,
                       pressed && s.presionado,
-                      !ejecutar && s.deshabilitado,
+                      bloqueada && s.deshabilitado,
                     ]}
                   >
                     <Text

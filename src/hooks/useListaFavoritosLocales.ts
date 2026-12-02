@@ -1,11 +1,11 @@
 import { identificarListaFavoritos, leerFavoritos } from "@/storage/favoritos";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
 
 // Compartimos los favoritos entre pantallas con Query.
-export function useListaFavoritosLocales() {
-  const identidad = useQuery({
+export function useIdentidadFavoritos() {
+  return useQuery({
     queryKey: ["favoritos-locales", "lista"],
     queryFn: identificarListaFavoritos,
     networkMode: "always",
@@ -13,6 +13,11 @@ export function useListaFavoritosLocales() {
     gcTime: 0,
     staleTime: Infinity,
   });
+}
+
+export function useListaFavoritosLocales() {
+  const cliente = useQueryClient();
+  const identidad = useIdentidadFavoritos();
   const lista = identidad.data;
   const clave = useMemo(
     () =>
@@ -32,7 +37,12 @@ export function useListaFavoritosLocales() {
     useCallback(() => {
       void identificar({ cancelRefetch: false });
       if (lista) void actualizar({ cancelRefetch: false });
-    }, [identificar, actualizar, lista]),
+      if (lista?.token) void cliente.refetchQueries({
+        queryKey: ["favoritos-locales", "sincronizacion", lista.clave, lista.token],
+        exact: true,
+        stale: true,
+      }, { cancelRefetch: false });
+    }, [identificar, actualizar, lista, cliente]),
   );
 
   return { lista, clave, consulta, identidad };

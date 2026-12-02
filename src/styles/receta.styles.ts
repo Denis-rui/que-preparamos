@@ -10,8 +10,14 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
+  },
+  accionesHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   botonCircular: {
     width: 44,
@@ -26,9 +32,11 @@ export const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
+  botonCircularPresionado: { opacity: 0.7 },
   logoContenedor: {
     flexDirection: "row",
     alignItems: "center",
+    flexShrink: 1,
     gap: -4,
   },
   estadoContenedor: {
@@ -244,6 +252,7 @@ export const styles = StyleSheet.create({
     width: 170,
     height: 50,
     marginLeft: -20,
+    flexShrink: 1,
   },
   tipsCard: {
     backgroundColor: "#FBEEDC",

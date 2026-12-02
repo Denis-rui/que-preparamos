@@ -39,7 +39,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Permite elegir una foto para tu perfil.",
-          "cameraPermission": false,
+          "cameraPermission": "Permite usar la cámara para tomar fotos de tu perfil y tus recetas.",
           "microphonePermission": false
         }
       ],

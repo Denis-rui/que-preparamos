@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
+  Share,
   Text,
   View,
 } from "react-native";
@@ -27,14 +28,36 @@ import { useMiValoracion } from "@/hooks/useMiValoracion";
 import { useRecetaDetalle } from "@/hooks/useRecetaDetalle";
 import { useValorarReceta } from "@/hooks/useValorarReceta";
 import { obtenerToken } from "@/storage/token";
+import { textoParaCompartirReceta } from "@/utils/textoReceta";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function DetalleReceta() {
   const { id, local } = useLocalSearchParams<{ id: string; local?: string }>();
   const { receta, loading, error } = useRecetaDetalle(id, local === "1");
   const favorito = useFavoritoLocal(id);
   const { sinConexion } = useConexion();
+  const [avisoFavorito, setAvisoFavorito] = useState<{ id: string; texto: string } | null>(null);
+  const inicioFavorito = useRef({ id: "", instante: 0 });
+  const textoFavorito = favorito.esFavorito
+    ? "Añadiendo a favoritos…"
+    : "Quitando de favoritos…";
+
+  useEffect(() => {
+    if (favorito.ocupado) {
+      inicioFavorito.current = { id, instante: Date.now() };
+      setAvisoFavorito({ id, texto: textoFavorito });
+      return;
+    }
+    if (favorito.error || inicioFavorito.current.id !== id) {
+      setAvisoFavorito(null);
+      return;
+    }
+    // Ambos mensajes duran al menos un segundo, sin frenar el guardado.
+    const restante = Math.max(0, 1000 - (Date.now() - inicioFavorito.current.instante));
+    const temporizador = setTimeout(() => setAvisoFavorito(null), restante);
+    return () => clearTimeout(temporizador);
+  }, [favorito.ocupado, favorito.error, id, textoFavorito]);
 
   const {
     valorar,
@@ -51,6 +74,7 @@ export default function DetalleReceta() {
   const [invitacionVisible, setInvitacionVisible] = useState(false);
   const [conSesion, setConSesion] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [errorCompartir, setErrorCompartir] = useState(false);
   const { miPuntuacion } = useMiValoracion(
     id,
     conSesion && !sinConexion && local !== "1",
@@ -106,6 +130,19 @@ export default function DetalleReceta() {
     );
   }
 
+  const alCompartir = async () => {
+    setErrorCompartir(false);
+    try {
+      await Share.share(
+        { message: textoParaCompartirReceta(receta) },
+        { dialogTitle: "Compartir receta" },
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setErrorCompartir(true);
+    }
+  };
+
   return (
     <SafeAreaView
       style={styles.contenedor}
@@ -128,31 +165,55 @@ export default function DetalleReceta() {
           />
         </View>
 
-        <Pressable
-          onPress={async () => {
-            const quitandoCopia = local === "1" && favorito.esFavorito;
-            const guardado = await favorito.alternar(receta);
-            if (guardado && quitandoCopia) router.back();
-          }}
-          disabled={favorito.ocupado || !favorito.preparado}
-          accessibilityRole="button"
-          accessibilityLabel={
-            favorito.esFavorito
-              ? "Quitar de favoritos"
-              : "Guardar en favoritos y descargar"
-          }
-          accessibilityState={{
-            disabled: favorito.ocupado || !favorito.preparado,
-            selected: favorito.esFavorito,
-          }}
-          style={[
-            styles.botonCircular,
-            favorito.ocupado && styles.guardandoFavorito,
-          ]}
-        >
-          <CorazonFavorito seleccionado={favorito.esFavorito} />
-        </Pressable>
+        <View style={styles.accionesHeader}>
+          <Pressable
+            onPress={alCompartir}
+            accessibilityRole="button"
+            accessibilityLabel="Compartir receta"
+            style={({ pressed }) => [
+              styles.botonCircular,
+              pressed && styles.botonCircularPresionado,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="share-variant-outline"
+              size={23}
+              color="#552414"
+            />
+          </Pressable>
+
+          <Pressable
+            onPress={async () => {
+              const quitandoCopia = local === "1" && favorito.esFavorito;
+              const guardado = await favorito.alternar(receta);
+              if (guardado && quitandoCopia) router.back();
+            }}
+            disabled={favorito.ocupado || !favorito.preparado}
+            accessibilityRole="button"
+            accessibilityLabel={
+              favorito.esFavorito
+                ? "Quitar de favoritos"
+                : "Guardar en favoritos y descargar"
+            }
+            accessibilityState={{
+              disabled: favorito.ocupado || !favorito.preparado,
+              selected: favorito.esFavorito,
+            }}
+            style={[
+              styles.botonCircular,
+              favorito.ocupado && styles.guardandoFavorito,
+            ]}
+          >
+            <CorazonFavorito seleccionado={favorito.esFavorito} />
+          </Pressable>
+        </View>
       </View>
+
+      {errorCompartir ? (
+        <Text accessibilityRole="alert" style={styles.estadoTexto}>
+          No pudimos abrir el menú para compartir la receta.
+        </Text>
+      ) : null}
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {local === "1" ? (
@@ -160,8 +221,10 @@ export default function DetalleReceta() {
             Copia guardada en este dispositivo.
           </Text>
         ) : null}
-        {favorito.ocupado ? (
-          <Text style={styles.estadoTexto}>Guardando cambios...</Text>
+        {!favorito.error && (favorito.ocupado || avisoFavorito?.id === id) ? (
+          <Text style={styles.estadoTexto} accessibilityLiveRegion="polite">
+            {favorito.ocupado ? textoFavorito : avisoFavorito?.texto}
+          </Text>
         ) : null}
         {favorito.error ? (
           <Text accessibilityRole="alert" style={styles.estadoTexto}>
@@ -214,7 +277,7 @@ export default function DetalleReceta() {
         error={errorValoracion}
         eliminando={eliminando}
         eliminado={eliminado}
-        onEliminar={()=>eliminar()}
+        onEliminar={() => eliminar()}
         onClose={() => {
           setModalVisible(false);
         }}

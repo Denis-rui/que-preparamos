@@ -7,6 +7,7 @@ declare module "axios" {
     autenticar?: boolean; // si se require autenticacion
     redirigirExpiracion?: boolean;
     tokenSesion?: string;
+    tokenEsperado?: string;
   }
 }
 
@@ -50,6 +51,9 @@ quePreparamos.interceptors.request.use(async (configuracion) => {
   configuracion.tokenSesion = undefined;
   if (configuracion.autenticar) {
     const token = await obtenerToken();
+    if (configuracion.tokenEsperado && token !== configuracion.tokenEsperado) {
+      throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA", configuracion);
+    }
     if (!token) {
       throw new AxiosError(
         "No se ha encontrado un token de sesion",

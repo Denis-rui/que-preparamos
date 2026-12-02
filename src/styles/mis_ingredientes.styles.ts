@@ -9,7 +9,9 @@ export const styles = StyleSheet.create({
   },
   seccionInferior: {
     paddingTop: 14,
-    paddingBottom: BottomTabInset,       
+    paddingBottom: BottomTabInset, 
+    backgroundColor: '#FFFCF2',
+    zIndex: 2,
   },
   seccionSuperior: {
     flex:1,
@@ -40,8 +42,6 @@ export const styles = StyleSheet.create({
     marginLeft: 0,
   },
   mascota: {
-    width: '83%',
-    aspectRatio: 1942 / 810,
     alignSelf: 'center',
     marginTop: 16,           
   },
@@ -80,12 +80,13 @@ export const styles = StyleSheet.create({
   },
   chipsContenedor: {
     flex:1,  
-    minHeight: 190,           
+    minHeight: 120,
+    overflow: 'hidden',           
     backgroundColor: '#FBEEDC',
     borderRadius: 20,
     marginHorizontal: 16,
     marginTop: 10,
-    marginBottom: 16,
+    marginBottom: 10,
     padding: 12,
   },
   mensajeVacioContenedor: {
@@ -93,7 +94,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 28,
-    gap: 10,
+    gap: 6,
   },
   mensajeVacioIcono: {
     width: 48,
@@ -161,7 +162,7 @@ export const styles = StyleSheet.create({
     backgroundColor: '#FBEEDC',
     borderRadius: 16,
     marginHorizontal: 16,
-    marginTop: 16,
+    marginTop: 10,
     padding: 14,
     gap: 10,
   },

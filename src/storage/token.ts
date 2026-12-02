@@ -64,4 +64,5 @@ async function limpiarSesionRecordada(
   }
 
   clienteQuery.setQueryData(CLAVE_SESION, null);
+  await clienteQuery.invalidateQueries({ queryKey: ["favoritos-locales", "lista"], exact: true });
 }

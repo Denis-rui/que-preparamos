@@ -42,7 +42,12 @@ export default function Ingredientes() {
   };
 
   const sinIngredientes = ingredientes.length === 0;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // La mascota mantiene su proporción, pero nunca ocupa más del 17 % del alto
+  const altoMascota = Math.min((width * 0.83 * 810) / 1942, height * 0.17);
+  const compacto = height < 650;
+  const anchoMascota = (altoMascota * 1942) / 810;
+
   const disponible = width - ESPACIO_LATERAL;
   const columnas = Math.min(
     MAX_COLUMNAS,
@@ -69,11 +74,13 @@ export default function Ingredientes() {
           />
         </View>
 
-        <Image
-          source={require("../../assets/imagenes/imagen_de_mis_ing.png")}
-          style={styles.mascota}
-          contentFit="contain"
-        />
+        {!compacto && (
+          <Image
+            source={require("../../assets/imagenes/imagen_de_mis_ing.png")}
+            style={[styles.mascota, { width: anchoMascota, height: altoMascota }]}
+            contentFit="contain"
+          />
+        )}
 
         <BuscadorIngredientes
           onAgregarIngrediente={agregarIngrediente}
@@ -108,7 +115,7 @@ export default function Ingredientes() {
         <View style={styles.chipsContenedor}>
           {ingredientes.length === 0 ? (
             <View style={styles.mensajeVacioContenedor}>
-              <IconoCanastaVacia size={64} />
+              <IconoCanastaVacia size={48} />
               <Text style={styles.mensajeVacioTitulo}>
                 Aún no tienes ingredientes
               </Text>
@@ -195,17 +202,19 @@ export default function Ingredientes() {
           />
         </View>
 
-        <View style={styles.tipContenedor}>
-          <MaterialCommunityIcons
-            name="lightbulb-on-outline"
-            size={20}
-            color="#552414"
-          />
-          <Text style={styles.tipTexto}>
-            Te mostraremos recetas que puedes preparar y los ingredientes que te
-            hacen falta
-          </Text>
-        </View>
+        {!compacto && (
+          <View style={styles.tipContenedor}>
+            <MaterialCommunityIcons
+              name="lightbulb-on-outline"
+              size={20}
+              color="#552414"
+            />
+            <Text style={styles.tipTexto}>
+              Te mostraremos recetas que puedes preparar y los ingredientes que te
+              hacen falta
+            </Text>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );

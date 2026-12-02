@@ -6,31 +6,45 @@ import {
 } from "@/storage/favoritos";
 import type { RecetaDetalle } from "@/types/receta";
 import {
-  useIsMutating,
   useMutation,
+  useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRef } from "react";
 import { useListaFavoritosLocales } from "./useListaFavoritosLocales";
+
+interface CambioFavorito {
+  seleccionado: boolean;
+  receta?: RecetaDetalle;
+}
 
 export function useFavoritoLocal(id: string) {
   const cliente = useQueryClient();
   const bloqueado = useRef(false);
   const { lista, clave, consulta, identidad } = useListaFavoritosLocales();
 
-  const esFavorito =
+  const guardado =
     consulta.data?.some((item) => item.id === Number(id)) ?? false;
-  const claveMutacion = ["alternar-favorito-local", lista?.clave, id] as const;
-  const pendientes = useIsMutating({ mutationKey: claveMutacion, exact: true });
+  const claveMutacion = ["alternar-favorito-local", lista?.clave, lista?.token, id] as const;
+  const filtroMutacion = { mutationKey: claveMutacion, exact: true };
+  const pendientes = useMutationState<boolean>({
+    filters: { ...filtroMutacion, status: "pending" },
+    select: (mutacion) => (mutacion.state.variables as CambioFavorito).seleccionado,
+  });
+  // El corazón responde al toque mientras se guarda la receta.
+  const esFavorito = pendientes.length > 0
+    ? pendientes[pendientes.length - 1]
+    : guardado;
   const mutacion = useMutation({
     mutationKey: claveMutacion,
     // También permite quitar favoritos sin internet.
     networkMode: "always",
     retry: false,
-    mutationFn: async (receta?: RecetaDetalle) => {
+    mutationFn: async ({ receta, seleccionado }: CambioFavorito) => {
       if (!lista) throw new Error("No se pudo abrir la lista de favoritos.");
       const guardados = await leerFavoritos(lista);
-      if (guardados.some((item) => item.id === Number(id))) {
+      if (guardados.some((item) => item.id === Number(id)) === seleccionado) return;
+      if (!seleccionado) {
         await quitarFavorito(lista, Number(id));
       } else {
         // Pedimos la receta completa para guardarla sin conexión.
@@ -46,7 +60,9 @@ export function useFavoritoLocal(id: string) {
         await guardarFavorito(lista, detalle);
       }
     },
-    onSuccess: async () => {
+    // Al terminar mostramos lo guardado, también si hubo un error.
+    onSettled: async () => {
+      void cliente.invalidateQueries({ queryKey: ["favoritos-locales", "sincronizacion"] }, { cancelRefetch: false });
       await Promise.all([
         cliente.invalidateQueries({ queryKey: clave, exact: true }),
         cliente.invalidateQueries({ queryKey: ["perfil-dispositivo"] }),
@@ -59,12 +75,12 @@ export function useFavoritoLocal(id: string) {
     identidad.isSuccess &&
     !identidad.isFetching &&
     consulta.isSuccess;
-  const ocupado = pendientes > 0;
+  const ocupado = pendientes.length > 0;
   async function alternar(receta?: RecetaDetalle) {
-    if (bloqueado.current || ocupado || !preparado) return;
+    if (bloqueado.current || ocupado || !preparado || cliente.isMutating(filtroMutacion) > 0) return;
     bloqueado.current = true;
     try {
-      await mutacion.mutateAsync(receta);
+      await mutacion.mutateAsync({ receta, seleccionado: !esFavorito });
       return true;
     } catch {
       return false;

@@ -17,6 +17,7 @@ import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { ProtectorSalidaProvider } from "@/components/crear/protectorSalida";
 import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
+import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -64,4 +65,9 @@ export default function RootLayout() {
       </QueryClientProvider>
     </SafeAreaProvider>
   );
+}
+
+function SincronizacionFavoritos() {
+  useSincronizarFavoritos();
+  return null;
 }

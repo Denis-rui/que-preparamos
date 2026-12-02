@@ -162,6 +162,7 @@ export default function Login() {
       typeof volverA === "string" &&
       (volverA === "/(tabs)/crear" ||
         volverA === "/mis-recetas" ||
+        /^\/mis-solicitudes(?:\/[1-9]\d*)?$/.test(volverA) ||
         volverA.startsWith("/receta/"))
         ? volverA
         : undefined;

@@ -65,7 +65,8 @@ export async function obtenerSolicitud(
   const solicitud = data?.data;
   if (
     solicitud?.id !== id ||
-    !Array.isArray(solicitud.contenido?.ingredientes) ||
+    (solicitud.contenido?.ingredientes !== null &&
+      !Array.isArray(solicitud.contenido?.ingredientes)) ||
     !Array.isArray(solicitud.contenido?.pasos)
   ) {
     throw new AxiosError(

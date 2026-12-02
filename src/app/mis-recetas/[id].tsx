@@ -232,6 +232,14 @@ function DetalleConSesion({
                   pathname: "/mis-recetas/editar/[id]",
                   params: { id: propia.id },
                 }),
+              "ver-solicitud": (propia) => {
+                if (propia.solicitud_pendiente) {
+                  router.push({
+                    pathname: "/mis-solicitudes/[id]",
+                    params: { id: propia.solicitud_pendiente.id },
+                  });
+                }
+              },
             }}
           />
         )}

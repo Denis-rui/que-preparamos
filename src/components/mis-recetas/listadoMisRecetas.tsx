@@ -174,6 +174,21 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
             params: { id },
           });
         }}
+        manejadores={{
+          editar: (receta) =>
+            router.push({
+              pathname: "/mis-recetas/editar/[id]",
+              params: { id: receta.id },
+            }),
+          "ver-solicitud": (receta) => {
+            if (receta.solicitud_pendiente) {
+              router.push({
+                pathname: "/mis-solicitudes/[id]",
+                params: { id: receta.solicitud_pendiente.id },
+              });
+            }
+          },
+        }}
       />
     );
   }
@@ -238,7 +253,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
             />
           </View>
           <View style={s.contenedorMisSolicitudes}>
-            <Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push("/mis-solicitudes")}
+            >
               <Text style={s.textoMisSolicitudes}>Mis solicitudes</Text>
             </Pressable>
             <View style={s.contenedorMasOpciones}>

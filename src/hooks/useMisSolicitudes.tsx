@@ -26,7 +26,7 @@ import { AppState } from "react-native";
 import { esFalloDeConexion, useConexion } from "./useConexion";
 
 const useMisSolicitudes = (usuarioId: number) => {
-  const cliente = new QueryClient();
+  const cliente = useQueryClient();
 
   const { sinConexion } = useConexion();
   const consulta = useInfiniteQuery({
@@ -47,7 +47,7 @@ const useMisSolicitudes = (usuarioId: number) => {
   const { refetch } = consulta;
 
   const actualizar = useCallback(() => {
-    if (!sinConexion) refetch({ cancelRefetch: false });
+    if (!sinConexion) void refetch({ cancelRefetch: false });
   }, [refetch, sinConexion]);
 
   useActualizarAlVolver(actualizar);
@@ -142,12 +142,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
       if (!cuentaVigente(cliente, usuarioId)) return;
       cliente.setQueryData<SolicitudDetalle>(
         clave,
-        (detalle) =>
-          detalle && {
-            ...detalle,
-            estado: solicitud.estado,
-            cancelada: solicitud.cancelada,
-          },
+        (detalle) => detalle && { ...detalle, ...solicitud },
       );
       invalidarRelacionadas(cliente, usuarioId, solicitud.recetaId);
     },
@@ -159,9 +154,10 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
         accesoPerdido(error) ||
         esFalloDeConexion(error) ||
         (codigo !== undefined && codigo >= 500) ||
-        (isAxiosError(error) && error.code === "NO_DATA")
+        (isAxiosError(error) &&
+          (error.code === "NO_DATA" || error.code === "ERR_BAD_RESPONSE"))
       ) {
-        cliente.invalidateQueries({
+        return cliente.invalidateQueries({
           queryKey: clave,
           exact: true,
         });
@@ -185,7 +181,8 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
 
     try {
       await mutacion.mutateAsync();
-    } catch (error) {
+    } catch {
+      // La pantalla muestra el error registrado por la mutación.
     } finally {
       bloqueo.current = false;
     }
@@ -242,6 +239,10 @@ const invalidarRelacionadas = (
   void cliente.invalidateQueries({
     queryKey: claveHistorial(usuarioId),
     exact: true,
+  });
+
+  void cliente.invalidateQueries({
+    queryKey: ["mis-recetas", usuarioId],
   });
 
   void cliente.invalidateQueries({

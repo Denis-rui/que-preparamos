@@ -1,0 +1,251 @@
+import {
+  cancelarSolicitud,
+  obtenerMisSolicitudes,
+  obtenerSolicitud,
+} from "@/api/misSolicitudes";
+import { CLAVE_SESION } from "@/config/cliente-query";
+import { MisRecetas } from "@/types/mis-recetas";
+import {
+  PaginaSolicitudes,
+  SolicitudDetalle,
+} from "@/types/misSolicitudes.type";
+import { Perfil } from "@/types/perfil";
+import { Data } from "@/types/responses/detalleMisRecetas.response";
+import {
+  InfiniteData,
+  QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { AxiosError, isAxiosError } from "axios";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useRef } from "react";
+import { AppState } from "react-native";
+import { esFalloDeConexion, useConexion } from "./useConexion";
+
+const useMisSolicitudes = (usuarioId: number) => {
+  const cliente = new QueryClient();
+
+  const { sinConexion } = useConexion();
+  const consulta = useInfiniteQuery({
+    queryKey: claveHistorial(usuarioId),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam, signal }) => {
+      comprobarCuenta(cliente, usuarioId);
+      const pagina = await obtenerMisSolicitudes(pageParam, signal);
+      comprobarCuenta(cliente, usuarioId);
+      return pagina;
+    },
+    getNextPageParam: ({ paginaActual, ultimaPagina }) =>
+      paginaActual < ultimaPagina ? paginaActual + 1 : undefined,
+    retry: false,
+    gcTime: 0,
+  });
+
+  const { refetch } = consulta;
+
+  const actualizar = useCallback(() => {
+    if (!sinConexion) refetch({ cancelRefetch: false });
+  }, [refetch, sinConexion]);
+
+  useActualizarAlVolver(actualizar);
+
+  return {
+    consulta,
+    sinConexion,
+    actualizar,
+    sinAcceso: accesoPerdido(consulta.error),
+  };
+};
+
+export default useMisSolicitudes;
+
+export const useDetalleSolicitud = (usuarioId: number, id: number) => {
+  const cliente = useQueryClient();
+  const { sinConexion } = useConexion();
+  const clave = ["mis-solicitudes-detalle", usuarioId, id] as const;
+
+  const bloqueo = useRef(false);
+
+  const consulta = useQuery({
+    queryKey: clave,
+    queryFn: async ({ signal }) => {
+      comprobarCuenta(cliente, usuarioId);
+      const vigente = await obtenerSolicitud(id, signal);
+      comprobarCuenta(cliente, usuarioId);
+
+      const historial = cliente.getQueryData<InfiniteData<PaginaSolicitudes>>(
+        claveHistorial(usuarioId),
+      );
+      const entrada = historial?.pages
+        .flatMap((pagina) => pagina.solicitudes)
+        .find((solicitud) => solicitud.id === id);
+      const receta = cliente.getQueryData<Data>([
+        "mis-recetas-detalle",
+        usuarioId,
+        vigente.recetaId,
+      ]);
+      const estadoAnterior =
+        cliente.getQueryData<SolicitudDetalle>(clave)?.estado;
+
+      const cambio =
+        (estadoAnterior !== undefined && estadoAnterior !== vigente.estado) ||
+        (entrada !== undefined && entrada.estado !== vigente.estado);
+
+      const sigueEnRevision =
+        vigente.estado !== "pendiente" &&
+        (receta?.solicitud_pendiente?.id === id ||
+          cliente
+            .getQueriesData<InfiniteData<{ recetas: MisRecetas[] }>>({
+              queryKey: ["mis-recetas", usuarioId],
+            })
+            .some(([, listado]) =>
+              listado?.pages.some((pagina) =>
+                pagina.recetas.some(
+                  (item) => item.solicitud_pendiente?.id === id,
+                ),
+              ),
+            ));
+
+      if (cambio || sigueEnRevision) {
+        invalidarRelacionadas(cliente, usuarioId, vigente.recetaId);
+      }
+
+      return vigente;
+    },
+    retry: false,
+    gcTime: 0,
+  });
+  const { refetch } = consulta;
+  const actualizar = useCallback(() => {
+    if (!sinConexion) void refetch({ cancelRefetch: false });
+  }, [refetch, sinConexion]);
+
+  useActualizarAlVolver(actualizar);
+
+  const mutacion = useMutation({
+    mutationFn: () => {
+      comprobarCuenta(cliente, usuarioId);
+      return cancelarSolicitud(id);
+    },
+
+    retry: false,
+    networkMode: "always",
+    onSuccess: async ({ solicitud }) => {
+      if (!cuentaVigente(cliente, usuarioId)) return;
+      await cliente.cancelQueries({
+        queryKey: clave,
+        exact: true,
+      });
+      if (!cuentaVigente(cliente, usuarioId)) return;
+      cliente.setQueryData<SolicitudDetalle>(
+        clave,
+        (detalle) =>
+          detalle && {
+            ...detalle,
+            estado: solicitud.estado,
+            cancelada: solicitud.cancelada,
+          },
+      );
+      invalidarRelacionadas(cliente, usuarioId, solicitud.recetaId);
+    },
+    onError: (error) => {
+      if (!cuentaVigente(cliente, usuarioId)) return;
+      const codigo = isAxiosError(error) ? error.response?.status : undefined;
+      if (
+        codigo === 422 ||
+        accesoPerdido(error) ||
+        esFalloDeConexion(error) ||
+        (codigo !== undefined && codigo >= 500) ||
+        (isAxiosError(error) && error.code === "NO_DATA")
+      ) {
+        cliente.invalidateQueries({
+          queryKey: clave,
+          exact: true,
+        });
+      }
+    },
+  });
+
+  const solicitud = accesoPerdido(consulta.error) ? undefined : consulta.data;
+
+  const puedeCancelar =
+    solicitud?.estado === "pendiente" &&
+    !sinConexion &&
+    consulta.isSuccess &&
+    !consulta.isFetching &&
+    !consulta.isPaused &&
+    !mutacion.isPending;
+
+  async function cancelar() {
+    if (bloqueo.current || !puedeCancelar) return;
+    bloqueo.current = true;
+
+    try {
+      await mutacion.mutateAsync();
+    } catch (error) {
+    } finally {
+      bloqueo.current = false;
+    }
+  }
+  return {
+    consulta,
+    solicitud,
+    sinConexion,
+    actualizar,
+    puedeCancelar,
+    cancelar,
+    mutacion,
+  };
+};
+const claveHistorial = (usuarioId: number) =>
+  ["mis-solicitudes", usuarioId] as const;
+
+function cuentaVigente(cliente: QueryClient, usuarioId: number) {
+  return cliente.getQueryData<Perfil | null>(CLAVE_SESION)?.id === usuarioId;
+}
+function comprobarCuenta(cliente: QueryClient, usuarioId: number) {
+  if (!cuentaVigente(cliente, usuarioId)) {
+    throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA");
+  }
+}
+function accesoPerdido(error: unknown) {
+  return (
+    isAxiosError(error) &&
+    ([401, 403, 404].includes(error.response?.status ?? 0) ||
+      error.code === "SESION_CAMBIADA" ||
+      error.code === "SESION_NO_ENCONTRADA")
+  );
+}
+
+const useActualizarAlVolver = (actualizar: () => void) => {
+  useFocusEffect(
+    useCallback(() => {
+      actualizar();
+      let anterior = AppState.currentState;
+      const suscripcion = AppState.addEventListener("change", (estado) => {
+        if (estado === "active" && anterior !== "active") actualizar();
+        anterior = estado;
+      });
+      return () => suscripcion.remove();
+    }, [actualizar]),
+  );
+};
+
+const invalidarRelacionadas = (
+  cliente: QueryClient,
+  usuarioId: number,
+  recetaId: number,
+) => {
+  void cliente.invalidateQueries({
+    queryKey: claveHistorial(usuarioId),
+    exact: true,
+  });
+
+  void cliente.invalidateQueries({
+    queryKey: ["mis-recetas-detalle", usuarioId, recetaId],
+    exact: true,
+  });
+};

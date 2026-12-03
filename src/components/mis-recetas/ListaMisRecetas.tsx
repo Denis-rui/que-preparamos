@@ -2,6 +2,7 @@ import { TemaFormulario } from "@/constants/theme";
 import useMisRecetas from "@/hooks/useMisRecetas";
 import { MisRecetas } from "@/types/mis-recetas";
 import { Ionicons } from "@expo/vector-icons";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { FotoReceta } from "../recetas/FotoReceta";
 import {
@@ -9,7 +10,10 @@ import {
   type ManejadoresReceta,
 } from "./BotonesMisRecetas";
 import EstadoListado from "./EstadoListado";
-import MenuEliminarReceta from "./MenuEliminarReceta";
+import MenuEliminarReceta, {
+  BotonMenuReceta,
+  type AnclajeMenuReceta,
+} from "./MenuEliminarReceta";
 type DatosMisRecetas = ReturnType<typeof useMisRecetas>;
 
 interface Props {
@@ -46,7 +50,20 @@ const ListaMisRecetas = ({
   recetaEnPublicacion,
   recetaEnEliminacion,
 }: Props) => {
-  return (
+  const contenedorLista = useRef<ComponentRef<typeof View>>(null);
+  const [menu, setMenu] = useState<{
+    recetaId: number;
+    anclaje: AnclajeMenuReceta;
+  } | null>(null);
+  const cerrarMenu = useCallback(() => setMenu(null), []);
+  const recetaMenu =
+    menu && recetas.find((receta) => receta.id === menu.recetaId);
+  const abrirOpciones = manejadores?.opciones;
+  const menuVisible = Boolean(
+    recetaMenu && abrirOpciones && recetaMenu.id !== recetaEnPublicacion,
+  );
+
+  const listado = (
     <FlatList
       key={`${filtro}:${busqueda}`}
       data={recetas}
@@ -58,6 +75,8 @@ const ListaMisRecetas = ({
       onEndReachedThreshold={0.4}
       onRefresh={sinConexion ? undefined : actualizar}
       refreshing={consulta.isRefetching && !consulta.isPaused}
+      accessibilityElementsHidden={menuVisible}
+      importantForAccessibility={menuVisible ? "no-hide-descendants" : "auto"}
       ListHeaderComponent={
         <View>
           {(sinConexion || consulta.isPaused) && (
@@ -99,7 +118,6 @@ const ListaMisRecetas = ({
         );
 
         const abrirDetalle = () => enAbrir(item.id);
-        const abrirOpciones = manejadores?.opciones;
         return (
           <View style={s.tarjeta}>
             <View style={s.filaReceta}>
@@ -126,11 +144,13 @@ const ListaMisRecetas = ({
                   >
                     <Text style={s.nombre}>{item.nombre}</Text>
                   </Pressable>
-                  <MenuEliminarReceta
+                  <BotonMenuReceta
                     nombre={item.nombre}
-                    onEliminar={
+                    lista={contenedorLista}
+                    abierto={menuVisible && item.id === recetaMenu?.id}
+                    onAbrir={
                       abrirOpciones && !publicando
-                        ? () => abrirOpciones(item)
+                        ? (anclaje) => setMenu({ recetaId: item.id, anclaje })
                         : undefined
                     }
                   />
@@ -240,13 +260,29 @@ const ListaMisRecetas = ({
       }
     />
   );
+
+  return (
+    <View ref={contenedorLista} collapsable={false} style={s.contenedor}>
+      {listado}
+      {menuVisible && menu && recetaMenu && abrirOpciones && (
+        <MenuEliminarReceta
+          anclaje={menu.anclaje}
+          onCerrar={cerrarMenu}
+          onEliminar={() => {
+            cerrarMenu();
+            abrirOpciones(recetaMenu);
+          }}
+        />
+      )}
+    </View>
+  );
 };
 
 export default ListaMisRecetas;
 const colores = TemaFormulario.colores;
 const verdeEstado = "#226423";
 const s = StyleSheet.create({
-  contenedor: { flex: 1, gap: 12 },
+  contenedor: { flex: 1 },
   tarjeta: {
     backgroundColor: colores.campo,
     borderWidth: 1,

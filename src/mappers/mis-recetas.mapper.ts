@@ -22,6 +22,14 @@ export class Mapper {
       creada: new Date(data.created_at),
       actualizada: new Date(data.updated_at),
       publicada: data.publicada_en ? new Date(data.publicada_en) : null,
+      eliminacion:
+        data.visibilidad === "eliminada"
+          ? {
+              fecha: data.deleted_at ? new Date(data.deleted_at) : null,
+              tipo: data.tipo_eliminacion ?? null,
+              motivo: data.motivo_eliminacion ?? null,
+            }
+          : null,
     };
   }
 

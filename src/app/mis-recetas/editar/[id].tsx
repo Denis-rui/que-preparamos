@@ -5,7 +5,9 @@ import useAccesoCrear from "@/hooks/useAccesoCrear";
 import useCabecerasImagenReceta from "@/hooks/useCabecerasImagenReceta";
 import { useConexion } from "@/hooks/useConexion";
 import useDetalleMiReceta from "@/hooks/useDetalleMiReceta";
-import useEditarMiReceta from "@/hooks/useEditarMiReceta";
+import useEditarMiReceta, {
+  type ModoEdicionReceta,
+} from "@/hooks/useEditarMiReceta";
 import { stylesCrear as estilos } from "@/styles/formulariocrear.styles";
 import { Data } from "@/types/responses/detalleMisRecetas.response";
 import { obtenerMensajeError } from "@/utils/mensajeError";
@@ -21,7 +23,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 const EditarMiReceta = () => {
-  const { id: parametro } = useLocalSearchParams<{ id: string }>();
+  const { id: parametro, modo: modoRuta, desdeRechazo } = useLocalSearchParams<{
+    id: string;
+    modo?: string;
+    desdeRechazo?: string;
+  }>();
+  const modo = modoRuta === "correccion" ? "correccion" : "privada";
   const id =
     typeof parametro === "string" && /^[1-9]\d*$/.test(parametro)
       ? Number(parametro)
@@ -37,15 +44,17 @@ const EditarMiReceta = () => {
     // Una clave distinta reinicia la pantalla al cambiar de cuenta o receta.
     return (
       <CargarEditor
-        key={acceso.usuarioId + ":" + id}
+        key={`${acceso.usuarioId}:${id}:${modo}`}
         id={id}
         usuarioId={acceso.usuarioId}
+        modo={modo}
+        editarTrasRechazo={desdeRechazo === "1"}
       />
     );
   }
 
   return (
-    <PantallaEditor>
+    <PantallaEditor modo={modo}>
       <Text style={estilos.avisoAcceso}>
         {!Number.isSafeInteger(id)
           ? "La receta indicada no es válida."
@@ -66,7 +75,17 @@ const EditarMiReceta = () => {
 
 export default EditarMiReceta;
 
-function CargarEditor({ id, usuarioId }: { id: number; usuarioId: number }) {
+function CargarEditor({
+  id,
+  usuarioId,
+  modo,
+  editarTrasRechazo,
+}: {
+  id: number;
+  usuarioId: number;
+  modo: ModoEdicionReceta;
+  editarTrasRechazo: boolean;
+}) {
   const consulta = useDetalleMiReceta(usuarioId, id);
   const { sinConexion } = useConexion();
   const [inicial, setInicial] = useState<Data | null>(null);
@@ -82,6 +101,9 @@ function CargarEditor({ id, usuarioId }: { id: number; usuarioId: number }) {
       <Editor
         usuarioId={usuarioId}
         inicial={inicial}
+        vigente={consulta.receta}
+        modo={modo}
+        editarTrasRechazo={editarTrasRechazo}
         obtenerVigente={async () => {
           const resultado = await consulta.refetch({ throwOnError: true });
 
@@ -98,7 +120,7 @@ function CargarEditor({ id, usuarioId }: { id: number; usuarioId: number }) {
   const cargando = !sinRed && !consulta.isError;
 
   return (
-    <PantallaEditor id={id}>
+    <PantallaEditor id={id} modo={modo}>
       {cargando ? (
         <ActivityIndicator accessibilityLabel="Cargando receta" />
       ) : (
@@ -122,10 +144,16 @@ function CargarEditor({ id, usuarioId }: { id: number; usuarioId: number }) {
 function Editor({
   usuarioId,
   inicial,
+  vigente,
+  modo,
+  editarTrasRechazo,
   obtenerVigente,
 }: {
   usuarioId: number;
   inicial: Data;
+  vigente: Data;
+  modo: ModoEdicionReceta;
+  editarTrasRechazo: boolean;
   obtenerVigente: () => Promise<Data>;
 }) {
   const navegacion = useNavigation();
@@ -133,25 +161,66 @@ function Editor({
     useCabecerasImagenReceta(usuarioId);
   const [confirmar, setConfirmar] = useState(false);
 
-  const editor = useEditarMiReceta(usuarioId, inicial, obtenerVigente, () => {
-    if (navegacion.isFocused()) {
-      router.dismissTo({
-        pathname: "/mis-recetas/[id]",
-        params: { id: inicial.id },
-      });
-    }
-  });
+  const esCorreccion = modo === "correccion";
+  const editor = useEditarMiReceta(
+    usuarioId,
+    inicial,
+    obtenerVigente,
+    (solicitud) => {
+      if (!navegacion.isFocused()) return;
+      if (solicitud) {
+        router.replace({
+          pathname: "/mis-solicitudes/[id]",
+          params: { id: solicitud.id },
+        });
+      } else {
+        router.dismissTo({
+          pathname: "/mis-recetas/[id]",
+          params: { id: inicial.id, ...(editarTrasRechazo && { gestionar: "1" }) },
+        });
+      }
+    },
+    modo,
+  );
 
   const ocupado = editor.guardando || editor.recargando;
+  const pendiente = vigente.solicitud_pendiente;
 
   return (
-    <PantallaEditor id={inicial.id} ocupado={ocupado}>
-      {!editor.editable ? (
+    <PantallaEditor id={inicial.id} modo={modo} ocupado={ocupado}>
+      {pendiente ? (
+        <>
+          <Text style={estilos.avisoAcceso}>
+            Esta receta tiene una solicitud pendiente.
+          </Text>
+          <AppButton
+            label="Ver solicitud"
+            disabled={ocupado}
+            onPress={() =>
+              router.replace({
+                pathname: "/mis-solicitudes/[id]",
+                params: { id: pendiente.id },
+              })
+            }
+          />
+        </>
+      ) : !editor.editable || vigente.visibilidad !== editor.base.visibilidad ? (
         <Text style={estilos.avisoAcceso}>
-          Esta receta ya no está disponible para edición privada.
+          {esCorreccion
+            ? "Las correcciones se envían sobre una receta publicada."
+            : "Esta receta ya no está disponible para edición privada."}
         </Text>
       ) : (
         <>
+          {esCorreccion ? (
+            <Text style={estilos.avisoAcceso}>
+              La versión aprobada seguirá visible mientras se revisa tu propuesta.
+            </Text>
+          ) : editarTrasRechazo ? (
+            <Text style={estilos.avisoAcceso}>
+              Guarda los cambios y vuelve a publicar la receta desde el detalle.
+            </Text>
+          ) : null}
           {errorCabeceraImagen && (
             <Text style={estilos.avisoAcceso}>{errorCabeceraImagen}</Text>
           )}
@@ -179,7 +248,9 @@ function Editor({
 
           {editor.sinConexion && (
             <Text style={estilos.avisoAcceso}>
-              Conéctate a internet para guardar o recargar.
+              {esCorreccion
+                ? "Conéctate a internet para enviar o recargar."
+                : "Conéctate a internet para guardar o recargar."}
             </Text>
           )}
 
@@ -229,9 +300,9 @@ function Editor({
           )}
 
           <AppButton
-            label="Guardar cambios"
+            label={esCorreccion ? "Enviar corrección" : "Guardar cambios"}
             loading={editor.guardando}
-            loadingLabel="Guardando…"
+            loadingLabel={esCorreccion ? "Enviando…" : "Guardando…"}
             disabled={
               ocupado ||
               editor.conflicto ||
@@ -248,10 +319,12 @@ function Editor({
 
 function PantallaEditor({
   id,
+  modo,
   ocupado,
   children,
 }: {
   id?: number;
+  modo: ModoEdicionReceta;
   ocupado?: boolean;
   children: React.ReactNode;
 }) {
@@ -282,7 +355,7 @@ function PantallaEditor({
               accessibilityRole="header"
               style={[estilos.titulo, estilos.tituloBorrador]}
             >
-              Editar receta
+              {modo === "correccion" ? "Corregir receta" : "Editar receta"}
             </Text>
           </View>
 

@@ -32,9 +32,11 @@ const BotonesMisRecetas = <
 >({
   receta,
   manejadores,
+  publicando = false,
 }: {
   receta: T;
   manejadores?: ManejadoresReceta<T>;
+  publicando?: boolean;
 }) => {
   const acciones = obtenerAccionesReceta(
     receta.visibilidad,
@@ -50,7 +52,9 @@ const BotonesMisRecetas = <
             key={tipo}
             label={etiqueta}
             variant={principal ? "primario" : "secundario"}
-            disabled={!ejecutar}
+            loading={publicando && tipo === "publicar"}
+            loadingLabel="Publicando…"
+            disabled={!ejecutar || (publicando && tipo === "editar")}
             onPress={() => ejecutar?.(receta)}
           />
         );

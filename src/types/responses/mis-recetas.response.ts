@@ -1,3 +1,5 @@
+import type { EliminacionReceta } from "../mis-recetas";
+
 export interface MisRecetas {
   data: Datum[];
   links: Links;
@@ -21,6 +23,9 @@ export interface Datum {
   created_at: string;
   updated_at: string;
   publicada_en: string | null;
+  deleted_at?: string | null;
+  tipo_eliminacion?: EliminacionReceta["tipo"];
+  motivo_eliminacion?: string | null;
 }
 
 export interface Categoria {

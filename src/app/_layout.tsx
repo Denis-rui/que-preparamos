@@ -38,7 +38,6 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      
       <SafeAreaProvider>
         <QueryClientProvider client={clienteQuery}>
           <ThemeProvider
@@ -47,7 +46,6 @@ export default function RootLayout() {
             <AnimatedSplashOverlay ready={fontsLoaded} />
             {fontsLoaded && (
               <ProtectorSalidaProvider>
-                <SincronizacionFavoritos />
                 <Stack
                   // initialRouteName="(auth)"
                   screenOptions={{ headerShown: false }}
@@ -57,9 +55,12 @@ export default function RootLayout() {
                   <Stack.Screen name="recomendaciones" />
                   <Stack.Screen name="receta/[id]" />
                   <Stack.Screen name="mis-recetas/index" />
+                  <Stack.Screen name="mis-recetas/eliminadas" />
                   <Stack.Screen name="mis-recetas/[id]" />
                   <Stack.Screen name="mis-recetas/borrador/[id]" />
                   <Stack.Screen name="mis-recetas/editar/[id]" />
+                  <Stack.Screen name="mis-solicitudes/index" />
+                  <Stack.Screen name="mis-solicitudes/[id]" />
                 </Stack>
               </ProtectorSalidaProvider>
             )}

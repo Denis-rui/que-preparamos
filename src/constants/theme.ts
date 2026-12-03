@@ -67,6 +67,7 @@ export const TemaFormulario = {
   colores: {
     fondo: "#FFFCF2",
     campo: "#FFFFFF",
+    campoResaltado: "#FBEEDC",
     texto: "#552414",
     secundario: "#6D625B",
     borde: "#D9D1C7",

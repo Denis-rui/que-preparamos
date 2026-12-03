@@ -1,14 +1,27 @@
+import { obtenerUrlImagenPublicaMiReceta } from "@/api/mis-recetas";
 import { TemaFormulario } from "@/constants/theme";
 import useMisRecetas from "@/hooks/useMisRecetas";
 import { MisRecetas } from "@/types/mis-recetas";
 import { Ionicons } from "@expo/vector-icons";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { FotoReceta } from "../recetas/FotoReceta";
 import {
   obtenerAccionesReceta,
   type ManejadoresReceta,
 } from "./BotonesMisRecetas";
 import EstadoListado from "./EstadoListado";
+import MenuEliminarReceta, {
+  BotonMenuReceta,
+  type AnclajeMenuReceta,
+} from "./MenuEliminarReceta";
 type DatosMisRecetas = ReturnType<typeof useMisRecetas>;
 
 interface Props {
@@ -18,13 +31,15 @@ interface Props {
   filtro: "privadas" | "publicadas";
   busqueda: string;
   sinConexion: boolean;
-  actualizar: () => void;
+  actualizar: () => Promise<void>;
   cargarMas: () => void;
   cargarAutomaticamente: () => void;
 
   enAbrir: (id: number) => void;
   manejadores?: ManejadoresReceta<MisRecetas>;
   textoPublicar?: string;
+  recetaEnPublicacion?: number;
+  recetaEnEliminacion?: number;
 }
 
 const ListaMisRecetas = ({
@@ -40,8 +55,42 @@ const ListaMisRecetas = ({
   enAbrir,
   manejadores,
   textoPublicar = "Publicar",
+  recetaEnPublicacion,
+  recetaEnEliminacion,
 }: Props) => {
-  return (
+  const contenedorLista = useRef<ComponentRef<typeof View>>(null);
+  const estabaSinConexion = useRef(sinConexion);
+  const [reintentoConexion, setReintentoConexion] = useState(0);
+  const [refrescandoManualmente, setRefrescandoManualmente] = useState(false);
+  const [menu, setMenu] = useState<{
+    recetaId: number;
+    anclaje: AnclajeMenuReceta;
+  } | null>(null);
+  const cerrarMenu = useCallback(() => setMenu(null), []);
+  const recetaMenu =
+    menu && recetas.find((receta) => receta.id === menu.recetaId);
+  const abrirOpciones = manejadores?.opciones;
+  const menuVisible = Boolean(
+    recetaMenu && abrirOpciones && recetaMenu.id !== recetaEnPublicacion,
+  );
+
+  useEffect(() => {
+    if (estabaSinConexion.current && !sinConexion) {
+      setReintentoConexion((intento) => intento + 1);
+    }
+    estabaSinConexion.current = sinConexion;
+  }, [sinConexion]);
+
+  async function refrescarManualmente() {
+    setRefrescandoManualmente(true);
+    try {
+      await actualizar();
+    } finally {
+      setRefrescandoManualmente(false);
+    }
+  }
+
+  const listado = (
     <FlatList
       key={`${filtro}:${busqueda}`}
       data={recetas}
@@ -51,8 +100,17 @@ const ListaMisRecetas = ({
       keyboardShouldPersistTaps="handled"
       onEndReached={cargarAutomaticamente}
       onEndReachedThreshold={0.4}
-      onRefresh={sinConexion ? undefined : actualizar}
-      refreshing={consulta.isRefetching && !consulta.isPaused}
+      refreshControl={
+        <RefreshControl
+          enabled={!sinConexion}
+          refreshing={
+            !sinConexion && refrescandoManualmente && !consulta.isPaused
+          }
+          onRefresh={sinConexion ? undefined : refrescarManualmente}
+        />
+      }
+      accessibilityElementsHidden={menuVisible}
+      importantForAccessibility={menuVisible ? "no-hide-descendants" : "auto"}
       ListHeaderComponent={
         <View>
           {(sinConexion || consulta.isPaused) && (
@@ -84,56 +142,59 @@ const ListaMisRecetas = ({
       }
       renderItem={({ item }) => {
         const privada = item.visibilidad === "privada";
+        const publicada = item.visibilidad === "publicada";
+        const imagen = publicada
+          ? obtenerUrlImagenPublicaMiReceta(item)
+          : cabecerasImagen
+            ? item.imagen_url
+            : null;
         const solicitud = item.solicitud_pendiente;
+        const publicando = recetaEnPublicacion === item.id;
+        const eliminando = recetaEnEliminacion === item.id;
         const acciones = obtenerAccionesReceta(
           item.visibilidad,
           Boolean(solicitud),
-          textoPublicar,
+          publicando ? "Publicando…" : textoPublicar,
         );
 
         const abrirDetalle = () => enAbrir(item.id);
-        const abrirOpciones = manejadores?.opciones;
         return (
           <View style={s.tarjeta}>
             <View style={s.filaReceta}>
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={"Abrir detalle de " + item.nombre}
+                disabled={eliminando}
                 onPress={abrirDetalle}
                 style={s.imagen}
               >
                 <FotoReceta
-                  uri={cabecerasImagen ? item.imagen_url : null}
-                  cabeceras={cabecerasImagen ?? undefined}
+                  uri={imagen}
+                  cabeceras={publicada ? undefined : cabecerasImagen ?? undefined}
                   style={s.foto}
+                  reintentoConexion={reintentoConexion}
                 />
               </Pressable>
               <View style={s.informacion}>
                 <View style={s.encabezadoReceta}>
                   <Pressable
                     accessibilityRole="link"
+                    disabled={eliminando}
                     onPress={abrirDetalle}
                     style={s.enlaceNombre}
                   >
                     <Text style={s.nombre}>{item.nombre}</Text>
                   </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Mas opciones de ${item.nombre}`}
-                    accessibilityState={{ disabled: !abrirOpciones }}
-                    disabled={!abrirOpciones}
-                    onPress={() => abrirOpciones?.(item)}
-                    style={({ pressed }) => [
-                      s.botonOpciones,
-                      pressed && s.presionado,
-                    ]}
-                  >
-                    <Ionicons
-                      name="ellipsis-vertical"
-                      size={24}
-                      color={colores.texto}
-                    />
-                  </Pressable>
+                  <BotonMenuReceta
+                    nombre={item.nombre}
+                    lista={contenedorLista}
+                    abierto={menuVisible && item.id === recetaMenu?.id}
+                    onAbrir={
+                      abrirOpciones && !publicando
+                        ? (anclaje) => setMenu({ recetaId: item.id, anclaje })
+                        : undefined
+                    }
+                  />
                 </View>
                 {/* Estado de la receta */}
                 <View style={s.estados}>
@@ -160,8 +221,8 @@ const ListaMisRecetas = ({
                     <View style={[s.etiqueta, s.etiquetaRevision]}>
                       <Text style={s.textoRevision}>
                         {solicitud.tipo === "publicacion"
-                          ? "En revision"
-                          : "Correccion en revision"}
+                          ? "En revisión"
+                          : "Corrección en revisión"}
                       </Text>
                     </View>
                   )}
@@ -185,19 +246,24 @@ const ListaMisRecetas = ({
             <View style={s.acciones}>
               {acciones.map((accion) => {
                 const ejecutar = manejadores?.[accion.tipo];
+                const bloqueada =
+                  !ejecutar || eliminando || (publicando && accion.tipo === "editar");
                 return (
                   <Pressable
                     key={accion.tipo}
                     accessibilityRole="button"
                     accessibilityLabel={`${accion.etiqueta}: ${item.nombre}`}
-                    accessibilityState={{ disabled: !ejecutar }}
-                    disabled={!ejecutar}
+                    accessibilityState={{
+                      disabled: bloqueada,
+                      busy: publicando && accion.tipo === "publicar",
+                    }}
+                    disabled={bloqueada}
                     onPress={() => ejecutar?.(item)}
                     style={({ pressed }) => [
                       s.botonAccion,
                       accion.principal && s.botonAccionPrincipal,
                       pressed && s.presionado,
-                      !ejecutar && s.deshabilitado,
+                      bloqueada && s.deshabilitado,
                     ]}
                   >
                     <Text
@@ -235,13 +301,29 @@ const ListaMisRecetas = ({
       }
     />
   );
+
+  return (
+    <View ref={contenedorLista} collapsable={false} style={s.contenedor}>
+      {listado}
+      {menuVisible && menu && recetaMenu && abrirOpciones && (
+        <MenuEliminarReceta
+          anclaje={menu.anclaje}
+          onCerrar={cerrarMenu}
+          onEliminar={() => {
+            cerrarMenu();
+            abrirOpciones(recetaMenu);
+          }}
+        />
+      )}
+    </View>
+  );
 };
 
 export default ListaMisRecetas;
 const colores = TemaFormulario.colores;
 const verdeEstado = "#226423";
 const s = StyleSheet.create({
-  contenedor: { flex: 1, gap: 12 },
+  contenedor: { flex: 1 },
   tarjeta: {
     backgroundColor: colores.campo,
     borderWidth: 1,
@@ -286,13 +368,6 @@ const s = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     color: colores.texto,
-  },
-
-  botonOpciones: {
-    width: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   estados: {

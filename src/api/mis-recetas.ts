@@ -53,21 +53,18 @@ export const obtenerDetalleMiRecetaApi = async (
   id: number,
   signal?: AbortSignal,
 ) => {
-  const { data } = await quePreparamos.get<DetalleMISRecetas>(
-    `mis-recetas/${id}`,
-    {
-      autenticar: true,
-      signal,
-    },
-  );
-  const receta = data?.data;
+  const receta = await obtenerRecursoMiReceta(id, signal);
+
+  if (esEliminacionConfirmada(receta, id)) {
+    throw new AxiosError("Esta receta fue eliminada.", "RECETA_ELIMINADA");
+  }
 
   if (
     !receta ||
     receta.id !== id ||
+    (receta.visibilidad !== "privada" && receta.visibilidad !== "publicada") ||
     !Number.isSafeInteger(receta.version) ||
     receta.version < 1 ||
-    (receta.visibilidad !== "privada" && receta.visibilidad !== "publicada") ||
     !Array.isArray(receta.ingredientes) ||
     !Array.isArray(receta.pasos)
   ) {
@@ -79,6 +76,37 @@ export const obtenerDetalleMiRecetaApi = async (
     imagen_url: quePreparamos.getUri({ url: `mis-recetas/${id}/imagen` }),
   };
 };
+
+type RecursoMiReceta = DetalleMISRecetas["data"] | {
+  id: number;
+  visibilidad: "eliminada";
+};
+
+async function obtenerRecursoMiReceta(id: number, signal?: AbortSignal) {
+  const { data } = await quePreparamos.get<{ data: RecursoMiReceta }>(
+    `mis-recetas/${id}`,
+    { autenticar: true, signal },
+  );
+  return data?.data;
+}
+
+function esEliminacionConfirmada(receta: RecursoMiReceta | undefined, id: number) {
+  return receta?.id === id && receta.visibilidad === "eliminada";
+}
+
+export async function consultarEliminacionMiRecetaApi(id: number) {
+  return esEliminacionConfirmada(await obtenerRecursoMiReceta(id), id);
+}
+
+export async function eliminarMiRecetaApi(id: number) {
+  const { data } = await quePreparamos.delete<{ receta: RecursoMiReceta }>(
+    `mis-recetas/${id}`,
+    { autenticar: true },
+  );
+  if (!esEliminacionConfirmada(data?.receta, id)) {
+    throw new AxiosError("No se pudo confirmar la eliminación.", "NO_DATA");
+  }
+}
 
 export const actualizarMiRecetaApi = async (
   id: number,

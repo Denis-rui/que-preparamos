@@ -35,6 +35,7 @@ const useDetalleMiReceta = (usuarioId: number, id: number) => {
     (estado === 401 ||
       estado === 403 ||
       estado === 404 ||
+      consulta.error.code === "RECETA_ELIMINADA" ||
       consulta.error.code === "SESION_CAMBIADA" ||
       consulta.error.code === "SESION_NO_ENCONTRADA");
   return {

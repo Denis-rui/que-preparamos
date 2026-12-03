@@ -1,5 +1,6 @@
 import { obtenerMisRecetasApi } from "@/api/mis-recetas";
 import { CLAVE_SESION } from "@/config/cliente-query";
+import type { FiltroMisRecetas } from "@/types/mis-recetas";
 import { Perfil } from "@/types/perfil";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
@@ -7,7 +8,7 @@ import useCabecerasImagenReceta from "./useCabecerasImagenReceta";
 
 const useMisRecetas = (
   usuarioId: number,
-  filtro: "privadas" | "publicadas",
+  filtro: FiltroMisRecetas,
   buscar?: string,
   habilitado = true,
 ) => {
@@ -48,7 +49,7 @@ const useMisRecetas = (
     retry: 1,
     staleTime: 1000 * 60 * 5, // 5 minutos
     gcTime: 1000 * 60 * 15, // 15 minutos
-    refetchOnMount: true,
+    refetchOnMount: filtro === "eliminadas" ? "always" : true,
     refetchOnReconnect: true,
     refetchOnWindowFocus: false,
   });

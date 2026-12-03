@@ -9,6 +9,7 @@ import {
   type ManejadoresReceta,
 } from "./BotonesMisRecetas";
 import EstadoListado from "./EstadoListado";
+import MenuEliminarReceta from "./MenuEliminarReceta";
 type DatosMisRecetas = ReturnType<typeof useMisRecetas>;
 
 interface Props {
@@ -26,6 +27,7 @@ interface Props {
   manejadores?: ManejadoresReceta<MisRecetas>;
   textoPublicar?: string;
   recetaEnPublicacion?: number;
+  recetaEnEliminacion?: number;
 }
 
 const ListaMisRecetas = ({
@@ -42,6 +44,7 @@ const ListaMisRecetas = ({
   manejadores,
   textoPublicar = "Publicar",
   recetaEnPublicacion,
+  recetaEnEliminacion,
 }: Props) => {
   return (
     <FlatList
@@ -88,6 +91,7 @@ const ListaMisRecetas = ({
         const privada = item.visibilidad === "privada";
         const solicitud = item.solicitud_pendiente;
         const publicando = recetaEnPublicacion === item.id;
+        const eliminando = recetaEnEliminacion === item.id;
         const acciones = obtenerAccionesReceta(
           item.visibilidad,
           Boolean(solicitud),
@@ -102,6 +106,7 @@ const ListaMisRecetas = ({
               <Pressable
                 accessibilityRole="link"
                 accessibilityLabel={"Abrir detalle de " + item.nombre}
+                disabled={eliminando}
                 onPress={abrirDetalle}
                 style={s.imagen}
               >
@@ -115,28 +120,20 @@ const ListaMisRecetas = ({
                 <View style={s.encabezadoReceta}>
                   <Pressable
                     accessibilityRole="link"
+                    disabled={eliminando}
                     onPress={abrirDetalle}
                     style={s.enlaceNombre}
                   >
                     <Text style={s.nombre}>{item.nombre}</Text>
                   </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Mas opciones de ${item.nombre}`}
-                    accessibilityState={{ disabled: !abrirOpciones }}
-                    disabled={!abrirOpciones}
-                    onPress={() => abrirOpciones?.(item)}
-                    style={({ pressed }) => [
-                      s.botonOpciones,
-                      pressed && s.presionado,
-                    ]}
-                  >
-                    <Ionicons
-                      name="ellipsis-vertical"
-                      size={24}
-                      color={colores.texto}
-                    />
-                  </Pressable>
+                  <MenuEliminarReceta
+                    nombre={item.nombre}
+                    onEliminar={
+                      abrirOpciones && !publicando
+                        ? () => abrirOpciones(item)
+                        : undefined
+                    }
+                  />
                 </View>
                 {/* Estado de la receta */}
                 <View style={s.estados}>
@@ -189,7 +186,7 @@ const ListaMisRecetas = ({
               {acciones.map((accion) => {
                 const ejecutar = manejadores?.[accion.tipo];
                 const bloqueada =
-                  !ejecutar || (publicando && accion.tipo === "editar");
+                  !ejecutar || eliminando || (publicando && accion.tipo === "editar");
                 return (
                   <Pressable
                     key={accion.tipo}
@@ -294,13 +291,6 @@ const s = StyleSheet.create({
     fontSize: 18,
     lineHeight: 24,
     color: colores.texto,
-  },
-
-  botonOpciones: {
-    width: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   estados: {

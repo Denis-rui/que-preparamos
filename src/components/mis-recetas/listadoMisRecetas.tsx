@@ -1,7 +1,9 @@
 import { TemaFormulario } from "@/constants/theme";
 import { useConexion } from "@/hooks/useConexion";
+import useEliminarMiReceta from "@/hooks/useEliminarMiReceta";
 import useMisRecetas from "@/hooks/useMisRecetas";
 import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
+import type { MisRecetas } from "@/types/mis-recetas";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { Ionicons } from "@expo/vector-icons";
 import { isAxiosError } from "axios";
@@ -9,7 +11,9 @@ import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -29,6 +33,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   const [busqueda, setBusqueda] = useState("");
   const { sinConexion } = useConexion();
   const publicacion = usePublicarMiReceta(usuarioId);
+  const { mutacion: eliminacion, eliminar } = useEliminarMiReceta(usuarioId);
   const [verBorradores, setVerBorradores] = useState(false);
   const {
     consultaGuardada: consulta,
@@ -121,6 +126,34 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
     setBusqueda("");
   }
 
+  function confirmarEliminacion(receta: MisRecetas) {
+    const mensaje = `¿Estás seguro de eliminar la receta ${receta.nombre}?`;
+    const ejecutarEliminacion = () => {
+      eliminar(receta, () => {
+        const confirmacion = `La receta "${receta.nombre}" se eliminó.`;
+        if (Platform.OS === "web") {
+          window.alert(confirmacion);
+        } else {
+          Alert.alert("Receta eliminada", confirmacion, [{ text: "Aceptar" }]);
+        }
+      });
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm(`¿Eliminar receta?\n${mensaje}`))
+        ejecutarEliminacion();
+      return;
+    }
+    Alert.alert("¿Eliminar receta?", mensaje, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Eliminar",
+        style: "destructive",
+        onPress: ejecutarEliminacion,
+      },
+    ]);
+  }
+
   function mostrarContenido() {
     if (errorAcceso) {
       return (
@@ -171,6 +204,9 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
         cargarAutomaticamente={cargarAutomaticamente}
         cabecerasImagen={cabecerasImagen}
         recetaEnPublicacion={publicacion.recetaEnPublicacion}
+        recetaEnEliminacion={
+          eliminacion.isPending ? eliminacion.variables.id : undefined
+        }
         enAbrir={(id) => {
           router.push({
             pathname: "/mis-recetas/[id]",
@@ -178,12 +214,18 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
           });
         }}
         manejadores={{
+          opciones:
+            sinConexion || eliminacion.isPending
+              ? undefined
+              : confirmarEliminacion,
           editar: (receta) =>
             router.push({
               pathname: "/mis-recetas/editar/[id]",
               params: { id: receta.id },
             }),
-          publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
+          publicar: publicacion.puedePublicar
+            ? publicacion.publicar
+            : undefined,
           corregir: (receta) =>
             router.push({
               pathname: "/mis-recetas/editar/[id]",
@@ -311,6 +353,11 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
                     ]}
                   >
                     <Pressable
+                      accessibilityRole="link"
+                      onPress={() => {
+                        setMenuVisible(false);
+                        router.push("/mis-recetas/eliminadas");
+                      }}
                       style={({ pressed }) => [
                         s.opcion,
                         pressed && s.opcionPresionada,
@@ -350,6 +397,20 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
               ]}
             >
               {publicacion.mensaje}
+            </Text>
+          )}
+          {eliminacion.isPending && (
+            <Text accessibilityLiveRegion="polite" style={s.texto}>
+              Eliminando {eliminacion.variables.nombre}…
+            </Text>
+          )}
+          {eliminacion.isError && (
+            <Text
+              accessibilityRole="alert"
+              style={[s.texto, { color: TemaFormulario.colores.error }]}
+            >
+              {obtenerMensajeError(eliminacion.error) ??
+                "No pudimos confirmar la eliminación."}
             </Text>
           )}
           {mostrarContenido()}

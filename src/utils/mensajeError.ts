@@ -21,6 +21,9 @@ export function obtenerMensajeError(error: unknown): string | null {
     return "Inicia sesión para continuar.";
   }
   // si no hay datos
+  if (error.code === "RECETA_ELIMINADA") {
+    return "Esta receta fue eliminada.";
+  }
   if (error.code === "NO_DATA") {
     return "El servidor devolvió información incompleta.";
   }

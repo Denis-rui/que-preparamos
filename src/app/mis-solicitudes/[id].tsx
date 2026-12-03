@@ -1,5 +1,5 @@
 import EstadoListado from "@/components/mis-recetas/EstadoListado";
-import PantallaSolicitudes from "@/components/mis-recetas/PantallaSolicitudes";
+import PantallaRecetasCuenta from "@/components/mis-recetas/PantallaRecetasCuenta";
 import ResumenSolicitud from "@/components/mis-recetas/ResumenSolicitud";
 import { BotonLecturaReceta } from "@/components/recetas/BotonLecturaReceta";
 import { ContenidoReceta } from "@/components/recetas/ContenidoReceta";
@@ -24,7 +24,7 @@ export default function DetalleSolicitud() {
   const idValido = Number.isSafeInteger(id);
 
   return (
-    <PantallaSolicitudes
+    <PantallaRecetasCuenta
       titulo="Solicitud"
       rutaAnterior="/mis-solicitudes"
       volverA={idValido ? `/mis-solicitudes/${id}` : "/mis-solicitudes"}
@@ -38,7 +38,7 @@ export default function DetalleSolicitud() {
           </View>
         )
       }
-    </PantallaSolicitudes>
+    </PantallaRecetasCuenta>
   );
 }
 

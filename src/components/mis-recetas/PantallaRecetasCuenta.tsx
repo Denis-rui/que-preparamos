@@ -9,15 +9,17 @@ import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import EstadoListado from "./EstadoListado";
 
-export default function PantallaSolicitudes({
+export default function PantallaRecetasCuenta({
   titulo,
   rutaAnterior,
   volverA,
+  mensajeInvitado = "Inicia sesión para consultar tus solicitudes.",
   children,
 }: {
   titulo: string;
   rutaAnterior: Href;
   volverA: string;
+  mensajeInvitado?: string;
   children: (usuarioId: number) => ReactNode;
 }) {
   const acceso = useAccesoCrear();
@@ -50,7 +52,7 @@ export default function PantallaSolicitudes({
           {acceso.estadoAcceso === "invitado" && (
             <>
               <Text style={{ color: TemaFormulario.colores.texto }}>
-                Inicia sesión para consultar tus solicitudes.
+                {mensajeInvitado}
               </Text>
               <AppButton
                 label="Iniciar sesión"

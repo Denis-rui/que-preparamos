@@ -19,6 +19,7 @@ import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
 import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 SplashScreen.preventAutoHideAsync();
@@ -36,34 +37,37 @@ export default function RootLayout() {
   });
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={clienteQuery}>
-        <ThemeProvider
-          value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
-        >
-          <AnimatedSplashOverlay ready={fontsLoaded} />
-          {fontsLoaded && (
-            <ProtectorSalidaProvider>
-              <Stack
-                // initialRouteName="(auth)"
-                screenOptions={{ headerShown: false }}
-              >
-                <Stack.Screen name="(auth)" />
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="recomendaciones" />
-                <Stack.Screen name="receta/[id]" />
-                <Stack.Screen name="mis-recetas/index" />
-                <Stack.Screen name="mis-recetas/[id]" />
-                <Stack.Screen name="mis-recetas/borrador/[id]" />
-                <Stack.Screen name="mis-recetas/editar/[id]" />
-                <Stack.Screen name="mis-solicitudes/index" />
-                <Stack.Screen name="mis-solicitudes/[id]" />
-              </Stack>
-            </ProtectorSalidaProvider>
-          )}
-        </ThemeProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={clienteQuery}>
+          <ThemeProvider
+            value={colorScheme === "dark" ? DarkTheme : DefaultTheme}
+          >
+            <AnimatedSplashOverlay ready={fontsLoaded} />
+            {fontsLoaded && (
+              <ProtectorSalidaProvider>
+                <Stack
+                  // initialRouteName="(auth)"
+                  screenOptions={{ headerShown: false }}
+                >
+                  <Stack.Screen name="(auth)" />
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="recomendaciones" />
+                  <Stack.Screen name="receta/[id]" />
+                  <Stack.Screen name="mis-recetas/index" />
+                  <Stack.Screen name="mis-recetas/eliminadas" />
+                  <Stack.Screen name="mis-recetas/[id]" />
+                  <Stack.Screen name="mis-recetas/borrador/[id]" />
+                  <Stack.Screen name="mis-recetas/editar/[id]" />
+                  <Stack.Screen name="mis-solicitudes/index" />
+                  <Stack.Screen name="mis-solicitudes/[id]" />
+                </Stack>
+              </ProtectorSalidaProvider>
+            )}
+          </ThemeProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

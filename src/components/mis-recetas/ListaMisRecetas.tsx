@@ -31,7 +31,7 @@ interface Props {
   filtro: "privadas" | "publicadas";
   busqueda: string;
   sinConexion: boolean;
-  actualizar: () => void;
+  actualizar: () => Promise<void>;
   cargarMas: () => void;
   cargarAutomaticamente: () => void;
 
@@ -61,6 +61,7 @@ const ListaMisRecetas = ({
   const contenedorLista = useRef<ComponentRef<typeof View>>(null);
   const estabaSinConexion = useRef(sinConexion);
   const [reintentoConexion, setReintentoConexion] = useState(0);
+  const [refrescandoManualmente, setRefrescandoManualmente] = useState(false);
   const [menu, setMenu] = useState<{
     recetaId: number;
     anclaje: AnclajeMenuReceta;
@@ -80,6 +81,15 @@ const ListaMisRecetas = ({
     estabaSinConexion.current = sinConexion;
   }, [sinConexion]);
 
+  async function refrescarManualmente() {
+    setRefrescandoManualmente(true);
+    try {
+      await actualizar();
+    } finally {
+      setRefrescandoManualmente(false);
+    }
+  }
+
   const listado = (
     <FlatList
       key={`${filtro}:${busqueda}`}
@@ -93,8 +103,10 @@ const ListaMisRecetas = ({
       refreshControl={
         <RefreshControl
           enabled={!sinConexion}
-          refreshing={!sinConexion && consulta.isRefetching && !consulta.isPaused}
-          onRefresh={sinConexion ? undefined : actualizar}
+          refreshing={
+            !sinConexion && refrescandoManualmente && !consulta.isPaused
+          }
+          onRefresh={sinConexion ? undefined : refrescarManualmente}
         />
       }
       accessibilityElementsHidden={menuVisible}
@@ -160,7 +172,6 @@ const ListaMisRecetas = ({
                   uri={imagen}
                   cabeceras={publicada ? undefined : cabecerasImagen ?? undefined}
                   style={s.foto}
-                  allowDownscaling
                   reintentoConexion={reintentoConexion}
                 />
               </Pressable>

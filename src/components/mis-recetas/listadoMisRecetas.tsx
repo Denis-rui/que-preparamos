@@ -1,6 +1,5 @@
 import { TemaFormulario } from "@/constants/theme";
 import { useAvisoOperacionReceta } from "@/hooks/useAvisoOperacionReceta";
-import { useConexion } from "@/hooks/useConexion";
 import useEliminarMiReceta from "@/hooks/useEliminarMiReceta";
 import useMisRecetas from "@/hooks/useMisRecetas";
 import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
@@ -33,7 +32,6 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   const [filtro, setFiltro] = useState<"privadas" | "publicadas">("privadas");
   const [texto, setTexto] = useState("");
   const [busqueda, setBusqueda] = useState("");
-  const { sinConexion } = useConexion();
   const { aviso, iniciarAviso, cerrarAviso } = useAvisoOperacionReceta();
   const publicacion = usePublicarMiReceta(usuarioId, iniciarAviso);
   const { mutacion: eliminacion, eliminar } = useEliminarMiReceta(
@@ -46,6 +44,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
     recetas,
     cabecerasImagen,
     errorCabeceraImagen,
+    sinConexion,
   } = useMisRecetas(usuarioId, filtro, busqueda, !verBorradores);
 
   const errorAcceso =
@@ -98,9 +97,9 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
       setMenuVisible(true);
     });
   }
-  function actualizar() {
-    if (sinConexion || consulta.isPaused || consulta.isFetching) return;
-    void consulta.refetch();
+  async function actualizar() {
+    if (sinConexion || consulta.isPaused) return;
+    await consulta.refetch({ cancelRefetch: false });
   }
   function cargarMas() {
     if (

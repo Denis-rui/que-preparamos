@@ -27,9 +27,11 @@ export async function obtenerMisSolicitudes(
   pagina: number,
   signal: AbortSignal,
   estado: FiltroEstadoSolicitud,
+  tokenEsperado?: string,
 ): Promise<PaginaSolicitudes> {
   const { data } = await quePreparamos.get<MisSolicitudes>("mis-solicitudes", {
     autenticar: true,
+    tokenEsperado,
     signal,
     params: { estado, page: pagina, per_page: 15 },
   });
@@ -57,10 +59,12 @@ export async function obtenerMisSolicitudes(
 export async function obtenerSolicitud(
   id: number,
   signal: AbortSignal,
+  tokenEsperado?: string,
 ): Promise<SolicitudDetalle> {
   const ruta = "mis-solicitudes/" + id;
   const { data } = await quePreparamos.get<DetalleSolicitud>(ruta, {
     autenticar: true,
+    tokenEsperado,
     signal,
   });
 

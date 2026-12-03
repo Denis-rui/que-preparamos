@@ -37,9 +37,11 @@ export const obtenerMisRecetasApi = async (
   filtro?: string,
   buscar?: string,
   pagina?: number,
+  tokenEsperado?: string,
 ) => {
   const { data } = await quePreparamos.get<MisRecetas>("mis-recetas", {
     autenticar: true,
+    tokenEsperado,
     signal,
     params: {
       filtro: filtro,

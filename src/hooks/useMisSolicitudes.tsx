@@ -14,6 +14,11 @@ import {
 import { Perfil } from "@/types/perfil";
 import { Data } from "@/types/responses/detalleMisRecetas.response";
 import {
+  claveHistorialSolicitudes,
+  INTERVALO_SOLICITUD_PENDIENTE,
+  invalidarConsultasDeRevision,
+} from "@/utils/consultasRevisionReceta";
+import {
   InfiniteData,
   QueryClient,
   useInfiniteQuery,
@@ -27,14 +32,12 @@ import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { esFalloDeConexion, useConexion } from "./useConexion";
 
-const INTERVALO_SOLICITUD_PENDIENTE = 60_000;
-
 const useMisSolicitudes = (usuarioId: number, estado: FiltroEstadoSolicitud) => {
   const cliente = useQueryClient();
 
   const { sinConexion } = useConexion();
   const consulta = useInfiniteQuery({
-    queryKey: [...claveHistorial(usuarioId), estado],
+    queryKey: [...claveHistorialSolicitudes(usuarioId), estado],
     initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
       comprobarCuenta(cliente, usuarioId);
@@ -84,7 +87,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
 
       const cambioEnHistorial = cliente
         .getQueriesData<InfiniteData<PaginaSolicitudes>>({
-          queryKey: claveHistorial(usuarioId),
+          queryKey: claveHistorialSolicitudes(usuarioId),
         })
         .some(([, historial]) =>
           historial?.pages.some((pagina) =>
@@ -125,17 +128,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
         vigente.estado === "aprobada" && estadoAnterior !== "aprobada";
 
       if (cambio || sigueEnRevision || aprobacionDetectada) {
-        invalidarRelacionadas(cliente, usuarioId, vigente.recetaId);
-        if (vigente.estado === "aprobada") {
-          const idReceta = vigente.recetaId;
-          void cliente.invalidateQueries({
-            queryKey: ["recetas"],
-            predicate: ({ queryKey: [, tipo, id] }) =>
-              tipo === "listado" ||
-              tipo === "aleatorias" ||
-              (tipo === "detalle" && (id === idReceta || id === String(idReceta))),
-          });
-        }
+        invalidarConsultasDeRevision(cliente, usuarioId, [vigente]);
       }
 
       return vigente;
@@ -191,7 +184,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
         clave,
         (detalle) => detalle && { ...detalle, ...solicitud },
       );
-      invalidarRelacionadas(cliente, usuarioId, solicitud.recetaId);
+      invalidarConsultasDeRevision(cliente, usuarioId, [solicitud]);
     },
     onError: (error) => {
       const fallo = isAxiosError(error) ? error : undefined;
@@ -249,8 +242,6 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
     mutacion,
   };
 };
-const claveHistorial = (usuarioId: number) =>
-  ["mis-solicitudes", usuarioId] as const;
 
 function cuentaVigente(cliente: QueryClient, usuarioId: number) {
   return cliente.getQueryData<Perfil | null>(CLAVE_SESION)?.id === usuarioId;
@@ -289,23 +280,4 @@ const useActualizarAlVolver = (
       };
     }, [actualizar, alCambiarVisibilidad]),
   );
-};
-
-const invalidarRelacionadas = (
-  cliente: QueryClient,
-  usuarioId: number,
-  recetaId: number,
-) => {
-  void cliente.invalidateQueries({
-    queryKey: claveHistorial(usuarioId),
-  });
-
-  void cliente.invalidateQueries({
-    queryKey: ["mis-recetas", usuarioId],
-  });
-
-  void cliente.invalidateQueries({
-    queryKey: ["mis-recetas-detalle", usuarioId, recetaId],
-    exact: true,
-  });
 };

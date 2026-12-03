@@ -203,7 +203,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colores.borde,
     borderRadius: TemaFormulario.radioCampo,
-    backgroundColor: colores.campo,
+    backgroundColor: colores.campoResaltado,
   },
   etiquetaFiltro: { fontFamily: fuenteEtiqueta, fontSize: 15, color: colores.texto },
   valorFiltro: {

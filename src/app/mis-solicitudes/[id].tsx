@@ -10,7 +10,7 @@ import useCabecerasImagenReceta from "@/hooks/useCabecerasImagenReceta";
 import { useDetalleSolicitud } from "@/hooks/useMisSolicitudes";
 import { styles } from "@/styles/receta.styles";
 import { obtenerMensajeError } from "@/utils/mensajeError";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
@@ -106,6 +106,27 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
           <Text accessibilityRole="alert" style={s.error}>
             {errorCancelacion}
           </Text>
+        )}
+
+        {estado === "rechazada" && (
+          <AppButton
+            label={
+              tipo === "publicacion"
+                ? "Editar receta privada"
+                : "Preparar nueva corrección"
+            }
+            onPress={() =>
+              router.push({
+                pathname: "/mis-recetas/editar/[id]",
+                params: {
+                  id: solicitud.recetaId,
+                  ...(tipo === "correccion"
+                    ? { modo: "correccion" }
+                    : { desdeRechazo: "1" }),
+                },
+              })
+            }
+          />
         )}
 
         {estado === "pendiente" && (

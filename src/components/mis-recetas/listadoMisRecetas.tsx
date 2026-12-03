@@ -184,6 +184,11 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
               params: { id: receta.id },
             }),
           publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
+          corregir: (receta) =>
+            router.push({
+              pathname: "/mis-recetas/editar/[id]",
+              params: { id: receta.id, modo: "correccion" },
+            }),
           "ver-solicitud": (receta) => {
             if (receta.solicitud_pendiente) {
               router.push({

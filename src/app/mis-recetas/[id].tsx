@@ -16,7 +16,7 @@ import { styles } from "@/styles/receta.styles";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -28,7 +28,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 const DetalleMiReceta = () => {
-  const { id: parametro } = useLocalSearchParams<{ id: string }>();
+  const { id: parametro, gestionar } = useLocalSearchParams<{
+    id: string;
+    gestionar?: string;
+  }>();
   const id =
     typeof parametro === "string" && /^[1-9][0-9]*$/.test(parametro)
       ? Number(parametro)
@@ -79,6 +82,7 @@ const DetalleMiReceta = () => {
           key={acceso.usuarioId + ":" + id}
           usuarioId={acceso.usuarioId}
           id={id}
+          mostrarGestion={gestionar === "1"}
         />
       ) : null}
     </SafeAreaView>
@@ -87,9 +91,11 @@ const DetalleMiReceta = () => {
 function DetalleConSesion({
   usuarioId,
   id,
+  mostrarGestion,
 }: {
   usuarioId: number;
   id: number;
+  mostrarGestion: boolean;
 }) {
   const consulta = useDetalleMiReceta(usuarioId, id);
   const { cabecerasImagen, errorCabeceraImagen } =
@@ -100,7 +106,10 @@ function DetalleConSesion({
   const actualizar = () => {
     void consulta.refetch({ cancelRefetch: false });
   };
-  const [gestionAbierta, setGestionAbierta] = useState(false);
+  const [gestionAbierta, setGestionAbierta] = useState(mostrarGestion);
+  useEffect(() => {
+    if (mostrarGestion) setGestionAbierta(true);
+  }, [mostrarGestion]);
 
   if (!receta) {
     if (sinConexion || consulta.isPaused) {
@@ -250,6 +259,11 @@ function DetalleConSesion({
                   params: { id: propia.id },
                 }),
               publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
+              corregir: (propia) =>
+                router.push({
+                  pathname: "/mis-recetas/editar/[id]",
+                  params: { id: propia.id, modo: "correccion" },
+                }),
               "ver-solicitud": (propia) => {
                 if (propia.solicitud_pendiente) {
                   router.push({

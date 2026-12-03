@@ -120,7 +120,6 @@ const useEditarMiReceta = (
       if (solicitud) {
         void cliente.invalidateQueries({
           queryKey: ["mis-solicitudes", usuarioId],
-          exact: true,
         });
         if (solicitud.estado === "aprobada") {
           void cliente.invalidateQueries({ queryKey: ["recetas"] });

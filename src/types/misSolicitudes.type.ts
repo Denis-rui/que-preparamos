@@ -7,9 +7,10 @@ export type EstadoSolicitud =
   | "rechazada"
   | "cancelada";
 export type TipoSolicitud = "publicacion" | "correccion";
+export type FiltroEstadoSolicitud = "todos" | EstadoSolicitud;
 
 export const ESTADOS_SOLICITUD: Record<EstadoSolicitud, string> = {
-  pendiente: "Pendiente de revisión",
+  pendiente: "En revisión",
   aprobada: "Aprobada",
   rechazada: "Rechazada",
   cancelada: "Cancelada",

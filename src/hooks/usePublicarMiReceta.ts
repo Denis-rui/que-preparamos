@@ -48,7 +48,6 @@ export default function usePublicarMiReceta(usuarioId: number) {
     void cliente.invalidateQueries({ queryKey: claveDetalle(id), exact: true });
     void cliente.invalidateQueries({
       queryKey: ["mis-solicitudes", usuarioId],
-      exact: true,
     });
   }
 

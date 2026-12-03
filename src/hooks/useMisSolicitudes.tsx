@@ -6,6 +6,7 @@ import {
 import { CLAVE_SESION } from "@/config/cliente-query";
 import { MisRecetas } from "@/types/mis-recetas";
 import {
+  FiltroEstadoSolicitud,
   PaginaSolicitudes,
   SolicitudDetalle,
 } from "@/types/misSolicitudes.type";
@@ -25,16 +26,16 @@ import { useCallback, useRef } from "react";
 import { AppState } from "react-native";
 import { esFalloDeConexion, useConexion } from "./useConexion";
 
-const useMisSolicitudes = (usuarioId: number) => {
+const useMisSolicitudes = (usuarioId: number, estado: FiltroEstadoSolicitud) => {
   const cliente = useQueryClient();
 
   const { sinConexion } = useConexion();
   const consulta = useInfiniteQuery({
-    queryKey: claveHistorial(usuarioId),
+    queryKey: [...claveHistorial(usuarioId), estado],
     initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
       comprobarCuenta(cliente, usuarioId);
-      const pagina = await obtenerMisSolicitudes(pageParam, signal);
+      const pagina = await obtenerMisSolicitudes(pageParam, signal, estado);
       comprobarCuenta(cliente, usuarioId);
       return pagina;
     },
@@ -76,12 +77,18 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
       const vigente = await obtenerSolicitud(id, signal);
       comprobarCuenta(cliente, usuarioId);
 
-      const historial = cliente.getQueryData<InfiniteData<PaginaSolicitudes>>(
-        claveHistorial(usuarioId),
-      );
-      const entrada = historial?.pages
-        .flatMap((pagina) => pagina.solicitudes)
-        .find((solicitud) => solicitud.id === id);
+      const cambioEnHistorial = cliente
+        .getQueriesData<InfiniteData<PaginaSolicitudes>>({
+          queryKey: claveHistorial(usuarioId),
+        })
+        .some(([, historial]) =>
+          historial?.pages.some((pagina) =>
+            pagina.solicitudes.some(
+              (solicitud) =>
+                solicitud.id === id && solicitud.estado !== vigente.estado,
+            ),
+          ),
+        );
       const receta = cliente.getQueryData<Data>([
         "mis-recetas-detalle",
         usuarioId,
@@ -92,7 +99,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
 
       const cambio =
         (estadoAnterior !== undefined && estadoAnterior !== vigente.estado) ||
-        (entrada !== undefined && entrada.estado !== vigente.estado);
+        cambioEnHistorial;
 
       const sigueEnRevision =
         vigente.estado !== "pendiente" &&
@@ -238,7 +245,6 @@ const invalidarRelacionadas = (
 ) => {
   void cliente.invalidateQueries({
     queryKey: claveHistorial(usuarioId),
-    exact: true,
   });
 
   void cliente.invalidateQueries({

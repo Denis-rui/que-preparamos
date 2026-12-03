@@ -5,7 +5,7 @@ import useAccesoCrear from "@/hooks/useAccesoCrear";
 import { styles } from "@/styles/receta.styles";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import EstadoListado from "./EstadoListado";
 
@@ -26,9 +26,10 @@ export default function PantallaSolicitudes({
     <SafeAreaView style={styles.contenedor}>
       <View style={styles.header}>
         <BotonVolver variante="blanco" rutaAlternativa={rutaAnterior} />
-        <Text accessibilityRole="header" style={[styles.titulo, { flex: 1 }]}>
+        <Text accessibilityRole="header" style={[styles.titulo, s.titulo]}>
           {titulo}
         </Text>
+        <View style={s.espacioVolver} />
       </View>
 
       {acceso.estadoAcceso === "permitido" && acceso.usuarioId !== null ? (
@@ -64,3 +65,8 @@ export default function PantallaSolicitudes({
     </SafeAreaView>
   );
 }
+
+const s = StyleSheet.create({
+  titulo: { flex: 1, textAlign: "center", fontSize: 28 },
+  espacioVolver: { width: 44 },
+});

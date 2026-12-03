@@ -1,5 +1,6 @@
 import { MapperSolicitudes } from "@/mappers/mis-solicitudes.mapper";
 import type {
+  FiltroEstadoSolicitud,
   PaginaSolicitudes,
   SolicitudDetalle,
   SolicitudResumen,
@@ -25,11 +26,12 @@ export interface CancelacionSolicitud {
 export async function obtenerMisSolicitudes(
   pagina: number,
   signal: AbortSignal,
+  estado: FiltroEstadoSolicitud,
 ): Promise<PaginaSolicitudes> {
   const { data } = await quePreparamos.get<MisSolicitudes>("mis-solicitudes", {
     autenticar: true,
     signal,
-    params: { page: pagina, per_page: 15 },
+    params: { estado, page: pagina, per_page: 15 },
   });
 
   if (

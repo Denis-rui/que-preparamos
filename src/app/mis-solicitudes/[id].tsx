@@ -1,6 +1,7 @@
 import EstadoListado from "@/components/mis-recetas/EstadoListado";
 import PantallaSolicitudes from "@/components/mis-recetas/PantallaSolicitudes";
 import ResumenSolicitud from "@/components/mis-recetas/ResumenSolicitud";
+import { BotonLecturaReceta } from "@/components/recetas/BotonLecturaReceta";
 import { ContenidoReceta } from "@/components/recetas/ContenidoReceta";
 import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { DatosReceta } from "@/components/recetas/InformacionReceta";
@@ -83,6 +84,7 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
 
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
       contentContainerStyle={s.contenido}
       refreshControl={
         sinRed ? undefined : (
@@ -130,47 +132,47 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
         )}
 
         {estado === "pendiente" && (
-          confirmando ? (
-            <View style={s.acciones}>
-              <Text style={s.texto}>
-                {tipo === "publicacion"
-                  ? "Tu receta seguirá privada y podrás volver a editarla."
-                  : "La versión publicada y sus valoraciones se conservarán."}
-              </Text>
+          <View style={s.acciones}>
+            {confirmando ? (
+              <>
+                <Text style={s.texto}>
+                  {tipo === "publicacion"
+                    ? "Tu receta seguirá privada y podrás volver a editarla."
+                    : "La versión publicada y sus valoraciones se conservarán."}
+                </Text>
+                <AppButton
+                  label="Confirmar cancelación"
+                  disabled={!puedeCancelar}
+                  onPress={() => {
+                    setConfirmando(false);
+                    void cancelar();
+                  }}
+                />
+                <AppButton
+                  label="Mantener solicitud"
+                  variant="secundario"
+                  onPress={() => setConfirmando(false)}
+                />
+              </>
+            ) : (
               <AppButton
-                label="Confirmar cancelación"
-                disabled={!puedeCancelar}
-                onPress={() => {
-                  setConfirmando(false);
-                  void cancelar();
-                }}
-              />
-              <AppButton
-                label="Mantener solicitud"
+                label="Cancelar solicitud"
                 variant="secundario"
-                onPress={() => setConfirmando(false)}
+                disabled={!puedeCancelar}
+                loading={mutacion.isPending}
+                loadingLabel="Cancelando solicitud…"
+                onPress={() => setConfirmando(true)}
+                style={s.botonCancelar}
+                textStyle={s.textoCancelar}
               />
-            </View>
-          ) : (
-            <AppButton
-              label="Cancelar solicitud"
-              variant="secundario"
-              disabled={!puedeCancelar}
-              loading={mutacion.isPending}
-              loadingLabel="Cancelando solicitud…"
-              onPress={() => setConfirmando(true)}
-            />
-          )
+            )}
+          </View>
         )}
       </View>
 
       <View style={s.propuesta}>
         <Text accessibilityRole="header" style={s.seccion}>
           Propuesta enviada
-        </Text>
-        <Text style={styles.titulo}>{contenido.nombre}</Text>
-        <Text selectable style={s.texto}>
-          {contenido.descripcion}
         </Text>
         {errorCabeceraImagen && <Text style={s.texto}>{errorCabeceraImagen}</Text>}
       </View>
@@ -181,6 +183,16 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
         cabeceras={cabecerasImagen ?? undefined}
         style={styles.imagen}
       />
+      <View style={[styles.encabezadoFila, s.encabezadoReceta]}>
+        <View style={styles.encabezadoTextos}>
+          <Text accessibilityRole="header" style={styles.titulo}>
+            {contenido.nombre}
+          </Text>
+          <Text selectable style={styles.descripcion}>
+            {contenido.descripcion}
+          </Text>
+        </View>
+      </View>
       <DatosReceta
         receta={{
           categoria: contenido.categoria,
@@ -189,7 +201,10 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
           tiempo_preparacion: contenido.tiempoPreparacion,
         }}
       />
-      <ContenidoReceta receta={contenido} />
+      <ContenidoReceta
+        receta={contenido}
+        accionPreparacion={<BotonLecturaReceta pasos={contenido.pasos} />}
+      />
     </ScrollView>
   );
 }
@@ -206,8 +221,24 @@ const s = StyleSheet.create({
     borderColor: colores.borde,
     backgroundColor: colores.campo,
   },
-  acciones: { gap: 8 },
-  propuesta: { margin: 16, gap: 5 },
+  acciones: {
+    gap: 8,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colores.borde,
+  },
+  botonCancelar: {
+    alignSelf: "flex-end",
+    minHeight: 44,
+    maxWidth: "100%",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: colores.error,
+  },
+  textoCancelar: { color: colores.error, fontSize: 14, textAlign: "center" },
+  propuesta: { marginHorizontal: 16, marginVertical: 12, gap: 5 },
+  encabezadoReceta: { marginHorizontal: 16, marginTop: 10 },
   seccion: { color: colores.secundario, fontFamily: fuenteEtiqueta, fontSize: 15 },
   texto: { color: colores.texto, fontFamily: fuente, lineHeight: 21 },
   error: { color: colores.error, fontFamily: fuente, lineHeight: 21 },

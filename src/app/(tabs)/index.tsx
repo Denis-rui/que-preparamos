@@ -77,7 +77,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <RecetasAleatorias ComponenteCabecera={cabeceraCategorias} avisoSinConexionVisible={sinConexion} />
     </SafeAreaView>
   );

@@ -4,6 +4,7 @@ import {
   obtenerSolicitud,
 } from "@/api/misSolicitudes";
 import { CLAVE_SESION } from "@/config/cliente-query";
+import { obtenerSesionRecordada } from "@/storage/token";
 import { MisRecetas } from "@/types/mis-recetas";
 import {
   FiltroEstadoSolicitud,
@@ -167,9 +168,14 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
   useActualizarAlVolver(actualizar, setDetalleVisible);
 
   const mutacion = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       comprobarCuenta(cliente, usuarioId);
-      return cancelarSolicitud(id);
+      const sesion = await obtenerSesionRecordada();
+      comprobarCuenta(cliente, usuarioId);
+      if (sesion?.perfil.id !== usuarioId) {
+        throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA");
+      }
+      return cancelarSolicitud(id, sesion.token);
     },
 
     retry: false,
@@ -188,15 +194,18 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
       invalidarRelacionadas(cliente, usuarioId, solicitud.recetaId);
     },
     onError: (error) => {
-      if (!cuentaVigente(cliente, usuarioId)) return;
-      const codigo = isAxiosError(error) ? error.response?.status : undefined;
+      const fallo = isAxiosError(error) ? error : undefined;
+      if (!cuentaVigente(cliente, usuarioId) || fallo?.code === "SESION_CAMBIADA") {
+        return;
+      }
+      const codigo = fallo?.response?.status;
       if (
         codigo === 422 ||
         accesoPerdido(error) ||
         esFalloDeConexion(error) ||
         (codigo !== undefined && codigo >= 500) ||
-        (isAxiosError(error) &&
-          (error.code === "NO_DATA" || error.code === "ERR_BAD_RESPONSE"))
+        fallo?.code === "NO_DATA" ||
+        fallo?.code === "ERR_BAD_RESPONSE"
       ) {
         return cliente.invalidateQueries({
           queryKey: clave,

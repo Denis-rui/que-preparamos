@@ -20,6 +20,14 @@ export async function recordarPerfil(perfil: Perfil, token: string) {
 }
 
 export async function obtenerPerfilRecordado(): Promise<Perfil | null> {
+  const sesion = await obtenerSesionRecordada();
+  return sesion?.perfil ?? null;
+}
+
+export async function obtenerSesionRecordada(): Promise<{
+  token: string;
+  perfil: Perfil;
+} | null> {
   const token = await obtenerToken();
   if (!token) return null;
   const json = await SecureStore.getItemAsync(PERFIL_KEY);
@@ -29,7 +37,7 @@ export async function obtenerPerfilRecordado(): Promise<Perfil | null> {
     return datos.token === token &&
       Number.isSafeInteger(datos.perfil?.id) &&
       datos.perfil.id > 0
-      ? datos.perfil
+      ? { token, perfil: datos.perfil }
       : null;
   } catch {
     return null;

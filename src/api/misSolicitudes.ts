@@ -90,11 +90,12 @@ export async function obtenerSolicitud(
 
 export async function cancelarSolicitud(
   id: number,
+  tokenEsperado: string,
 ): Promise<CancelacionSolicitud> {
   const { data } = await quePreparamos.post<CancelacionResponse>(
     "mis-solicitudes/" + id + "/cancelar",
     undefined,
-    { autenticar: true },
+    { autenticar: true, tokenEsperado },
   );
 
   if (

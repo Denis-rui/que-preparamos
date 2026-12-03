@@ -382,7 +382,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
           {preparandoBusqueda && (
             <ActivityIndicator size="large" color="#FF5008" />
           )}
-          {errorCabeceraImagen && (
+          {filtro === "privadas" && errorCabeceraImagen && (
             <Text accessibilityRole="alert" style={s.texto}>
               {errorCabeceraImagen}
             </Text>

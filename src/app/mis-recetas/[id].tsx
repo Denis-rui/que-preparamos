@@ -1,3 +1,4 @@
+import { obtenerUrlImagenPublicaMiReceta } from "@/api/mis-recetas";
 import AvisoAccionReceta from "@/components/mis-recetas/AvisoAccionReceta";
 import BotonesMisRecetas from "@/components/mis-recetas/BotonesMisRecetas";
 import { ValoracionMiReceta } from "@/components/mis-recetas/ValoracionMiReceta";
@@ -130,8 +131,18 @@ function DetalleConSesion({
     );
   }
   const publicada = receta.visibilidad === "publicada";
+  const imagen = publicada
+    ? obtenerUrlImagenPublicaMiReceta({
+        id: receta.id,
+        version: receta.version,
+        actualizada: receta.updated_at,
+        publicada: receta.publicada_en,
+      })
+    : cabecerasImagen
+      ? receta.imagen_url
+      : null;
   const aviso =
-    errorCabeceraImagen ??
+    (publicada ? null : errorCabeceraImagen) ??
     (sinConexion || consulta.isPaused
       ? "Sin conexión."
       : consulta.isRefetchError
@@ -161,11 +172,10 @@ function DetalleConSesion({
         </View>
       )}
 
-      {/* La foto espera a que estén listas las cabeceras de la cuenta. */}
       <FotoReceta
         key={consulta.dataUpdatedAt}
-        uri={cabecerasImagen ? receta.imagen_url : null}
-        cabeceras={cabecerasImagen ?? undefined}
+        uri={imagen}
+        cabeceras={publicada ? undefined : cabecerasImagen ?? undefined}
         style={styles.imagen}
       />
 

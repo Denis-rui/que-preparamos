@@ -7,22 +7,31 @@ export function FotoReceta({
   uri,
   style,
   cabeceras,
+  allowDownscaling = false,
+  reintentoConexion = 0,
 }: {
   uri?: string | null;
   style: StyleProp<ViewStyle>;
   cabeceras?: Record<string, string>;
+  allowDownscaling?: boolean;
+  reintentoConexion?: number;
 }) {
-  const [urlFallida, setUrlFallida] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<{
+    uri: string;
+    reintentoConexion: number;
+  } | null>(null);
+  const falloVigente =
+    fallo?.uri === uri && fallo?.reintentoConexion === reintentoConexion;
   const cachePolicy = cabeceras ? "none" : undefined;
   return (
     <View style={[styles.fondo, style]}>
-      {uri && uri !== urlFallida ? (
+      {uri && !falloVigente ? (
         <Image
           source={{ uri, headers: cabeceras }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          allowDownscaling={false}
-          onError={() => setUrlFallida(uri)}
+          allowDownscaling={allowDownscaling}
+          onError={() => setFallo({ uri, reintentoConexion })}
           cachePolicy={cachePolicy}
         />
       ) : (

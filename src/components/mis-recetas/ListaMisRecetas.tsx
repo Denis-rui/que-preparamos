@@ -1,9 +1,17 @@
+import { obtenerUrlImagenPublicaMiReceta } from "@/api/mis-recetas";
 import { TemaFormulario } from "@/constants/theme";
 import useMisRecetas from "@/hooks/useMisRecetas";
 import { MisRecetas } from "@/types/mis-recetas";
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useRef, useState, type ComponentRef } from "react";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { FotoReceta } from "../recetas/FotoReceta";
 import {
   obtenerAccionesReceta,
@@ -51,6 +59,8 @@ const ListaMisRecetas = ({
   recetaEnEliminacion,
 }: Props) => {
   const contenedorLista = useRef<ComponentRef<typeof View>>(null);
+  const estabaSinConexion = useRef(sinConexion);
+  const [reintentoConexion, setReintentoConexion] = useState(0);
   const [menu, setMenu] = useState<{
     recetaId: number;
     anclaje: AnclajeMenuReceta;
@@ -63,6 +73,13 @@ const ListaMisRecetas = ({
     recetaMenu && abrirOpciones && recetaMenu.id !== recetaEnPublicacion,
   );
 
+  useEffect(() => {
+    if (estabaSinConexion.current && !sinConexion) {
+      setReintentoConexion((intento) => intento + 1);
+    }
+    estabaSinConexion.current = sinConexion;
+  }, [sinConexion]);
+
   const listado = (
     <FlatList
       key={`${filtro}:${busqueda}`}
@@ -73,8 +90,13 @@ const ListaMisRecetas = ({
       keyboardShouldPersistTaps="handled"
       onEndReached={cargarAutomaticamente}
       onEndReachedThreshold={0.4}
-      onRefresh={sinConexion ? undefined : actualizar}
-      refreshing={consulta.isRefetching && !consulta.isPaused}
+      refreshControl={
+        <RefreshControl
+          enabled={!sinConexion}
+          refreshing={!sinConexion && consulta.isRefetching && !consulta.isPaused}
+          onRefresh={sinConexion ? undefined : actualizar}
+        />
+      }
       accessibilityElementsHidden={menuVisible}
       importantForAccessibility={menuVisible ? "no-hide-descendants" : "auto"}
       ListHeaderComponent={
@@ -108,6 +130,12 @@ const ListaMisRecetas = ({
       }
       renderItem={({ item }) => {
         const privada = item.visibilidad === "privada";
+        const publicada = item.visibilidad === "publicada";
+        const imagen = publicada
+          ? obtenerUrlImagenPublicaMiReceta(item)
+          : cabecerasImagen
+            ? item.imagen_url
+            : null;
         const solicitud = item.solicitud_pendiente;
         const publicando = recetaEnPublicacion === item.id;
         const eliminando = recetaEnEliminacion === item.id;
@@ -129,9 +157,11 @@ const ListaMisRecetas = ({
                 style={s.imagen}
               >
                 <FotoReceta
-                  uri={cabecerasImagen ? item.imagen_url : null}
-                  cabeceras={cabecerasImagen ?? undefined}
+                  uri={imagen}
+                  cabeceras={publicada ? undefined : cabecerasImagen ?? undefined}
                   style={s.foto}
+                  allowDownscaling
+                  reintentoConexion={reintentoConexion}
                 />
               </Pressable>
               <View style={s.informacion}>

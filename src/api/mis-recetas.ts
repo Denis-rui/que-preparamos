@@ -9,6 +9,29 @@ import {
   prepararMultipartReceta,
 } from "./contenidoReceta";
 
+export function obtenerUrlImagenPublicaMiReceta({
+  id,
+  version,
+  actualizada,
+  publicada,
+}: {
+  id: number;
+  version: number;
+  actualizada: Date | string | null;
+  publicada: Date | string | null;
+}) {
+  const comparteImagenDelCatalogo =
+    actualizada !== null &&
+    publicada !== null &&
+    new Date(actualizada).getTime() <= new Date(publicada).getTime();
+
+  // La versión separa en caché las fotos de recetas actualizadas después de publicarse.
+  return quePreparamos.getUri({
+    url: `recetas/${id}/imagen`,
+    params: comparteImagenDelCatalogo ? undefined : { version },
+  });
+}
+
 export const obtenerMisRecetasApi = async (
   signal?: AbortSignal,
   filtro?: string,

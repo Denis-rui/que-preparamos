@@ -22,9 +22,11 @@ import {
 } from "@tanstack/react-query";
 import { AxiosError, isAxiosError } from "axios";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { esFalloDeConexion, useConexion } from "./useConexion";
+
+const INTERVALO_SOLICITUD_PENDIENTE = 60_000;
 
 const useMisSolicitudes = (usuarioId: number, estado: FiltroEstadoSolicitud) => {
   const cliente = useQueryClient();
@@ -69,6 +71,8 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
   const clave = ["mis-solicitudes-detalle", usuarioId, id] as const;
 
   const bloqueo = useRef(false);
+  const [detalleVisible, setDetalleVisible] = useState(false);
+  const [refrescandoManualmente, setRefrescandoManualmente] = useState(false);
 
   const consulta = useQuery({
     queryKey: clave,
@@ -116,21 +120,51 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
               ),
             ));
 
-      if (cambio || sigueEnRevision) {
+      const aprobacionDetectada =
+        vigente.estado === "aprobada" && estadoAnterior !== "aprobada";
+
+      if (cambio || sigueEnRevision || aprobacionDetectada) {
         invalidarRelacionadas(cliente, usuarioId, vigente.recetaId);
+        if (vigente.estado === "aprobada") {
+          const idReceta = vigente.recetaId;
+          void cliente.invalidateQueries({
+            queryKey: ["recetas"],
+            predicate: ({ queryKey: [, tipo, id] }) =>
+              tipo === "listado" ||
+              tipo === "aleatorias" ||
+              (tipo === "detalle" && (id === idReceta || id === String(idReceta))),
+          });
+        }
       }
 
       return vigente;
     },
     retry: false,
     gcTime: 0,
+    refetchInterval:
+      detalleVisible && !sinConexion
+        ? ({ state }) =>
+            state.data?.estado === "pendiente" && !accesoPerdido(state.error)
+              ? INTERVALO_SOLICITUD_PENDIENTE
+              : false
+        : false,
   });
   const { refetch } = consulta;
-  const actualizar = useCallback(() => {
-    if (!sinConexion) void refetch({ cancelRefetch: false });
+  const actualizar = useCallback(async () => {
+    if (!sinConexion) await refetch({ cancelRefetch: false });
   }, [refetch, sinConexion]);
 
-  useActualizarAlVolver(actualizar);
+  async function refrescarManualmente() {
+    if (sinConexion) return;
+    setRefrescandoManualmente(true);
+    try {
+      await actualizar();
+    } finally {
+      setRefrescandoManualmente(false);
+    }
+  }
+
+  useActualizarAlVolver(actualizar, setDetalleVisible);
 
   const mutacion = useMutation({
     mutationFn: () => {
@@ -178,7 +212,7 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
     solicitud?.estado === "pendiente" &&
     !sinConexion &&
     consulta.isSuccess &&
-    !consulta.isFetching &&
+    !refrescandoManualmente &&
     !consulta.isPaused &&
     !mutacion.isPending;
 
@@ -199,6 +233,8 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
     solicitud,
     sinConexion,
     actualizar,
+    refrescandoManualmente,
+    refrescarManualmente,
     puedeCancelar,
     cancelar,
     mutacion,
@@ -224,17 +260,25 @@ function accesoPerdido(error: unknown) {
   );
 }
 
-const useActualizarAlVolver = (actualizar: () => void) => {
+const useActualizarAlVolver = (
+  actualizar: () => void,
+  alCambiarVisibilidad?: (visible: boolean) => void,
+) => {
   useFocusEffect(
     useCallback(() => {
       actualizar();
       let anterior = AppState.currentState;
+      alCambiarVisibilidad?.(anterior === "active");
       const suscripcion = AppState.addEventListener("change", (estado) => {
+        alCambiarVisibilidad?.(estado === "active");
         if (estado === "active" && anterior !== "active") actualizar();
         anterior = estado;
       });
-      return () => suscripcion.remove();
-    }, [actualizar]),
+      return () => {
+        suscripcion.remove();
+        alCambiarVisibilidad?.(false);
+      };
+    }, [actualizar, alCambiarVisibilidad]),
   );
 };
 

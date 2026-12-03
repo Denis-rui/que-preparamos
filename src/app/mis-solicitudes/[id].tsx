@@ -48,6 +48,8 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
     solicitud,
     sinConexion,
     actualizar,
+    refrescandoManualmente,
+    refrescarManualmente,
     puedeCancelar,
     cancelar,
     mutacion,
@@ -88,7 +90,10 @@ function DetalleConSesion({ usuarioId, id }: { usuarioId: number; id: number }) 
       contentContainerStyle={s.contenido}
       refreshControl={
         sinRed ? undefined : (
-          <RefreshControl refreshing={consulta.isRefetching} onRefresh={actualizar} />
+          <RefreshControl
+            refreshing={refrescandoManualmente}
+            onRefresh={refrescarManualmente}
+          />
         )
       }
     >

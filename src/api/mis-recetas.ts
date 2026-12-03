@@ -107,10 +107,14 @@ type RecursoMiReceta = DetalleMISRecetas["data"] | {
   visibilidad: "eliminada";
 };
 
-async function obtenerRecursoMiReceta(id: number, signal?: AbortSignal) {
+async function obtenerRecursoMiReceta(
+  id: number,
+  signal?: AbortSignal,
+  tokenEsperado?: string,
+) {
   const { data } = await quePreparamos.get<{ data: RecursoMiReceta }>(
     `mis-recetas/${id}`,
-    { autenticar: true, signal },
+    { autenticar: true, signal, tokenEsperado },
   );
   return data?.data;
 }
@@ -119,8 +123,20 @@ function esEliminacionConfirmada(receta: RecursoMiReceta | undefined, id: number
   return receta?.id === id && receta.visibilidad === "eliminada";
 }
 
-export async function consultarEliminacionMiRecetaApi(id: number) {
-  return esEliminacionConfirmada(await obtenerRecursoMiReceta(id), id);
+export async function consultarEliminacionMiRecetaApi(
+  id: number,
+  signal?: AbortSignal,
+  tokenEsperado?: string,
+) {
+  const receta = await obtenerRecursoMiReceta(id, signal, tokenEsperado);
+  if (esEliminacionConfirmada(receta, id)) return true;
+  if (
+    receta?.id === id &&
+    (receta.visibilidad === "privada" || receta.visibilidad === "publicada")
+  ) {
+    return false;
+  }
+  throw new AxiosError("No se pudo comprobar el estado de la receta.", "NO_DATA");
 }
 
 export async function eliminarMiRecetaApi(id: number) {

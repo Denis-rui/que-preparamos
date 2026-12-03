@@ -1,3 +1,4 @@
+import { consultarEliminacionMiRecetaApi } from "@/api/mis-recetas";
 import {
   cancelarSolicitud,
   obtenerMisSolicitudes,
@@ -148,11 +149,39 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
     if (!sinConexion) await refetch({ cancelRefetch: false });
   }, [refetch, sinConexion]);
 
+  const solicitud = accesoPerdido(consulta.error) ? undefined : consulta.data;
+  const recetaId = solicitud?.recetaId;
+  const consultaEliminacion = useQuery({
+    queryKey: ["mis-recetas-detalle", usuarioId, recetaId, "eliminacion"],
+    enabled: recetaId !== undefined && detalleVisible && !sinConexion,
+    queryFn: async ({ signal }) => {
+      if (recetaId === undefined) {
+        throw new AxiosError("La solicitud no identifica una receta.", "NO_DATA");
+      }
+      const token = await obtenerTokenDeCuenta(cliente, usuarioId);
+      const eliminada = await consultarEliminacionMiRecetaApi(
+        recetaId,
+        signal,
+        token,
+      );
+      comprobarCuenta(cliente, usuarioId);
+      return eliminada;
+    },
+    retry: false,
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: false,
+  });
+
   async function refrescarManualmente() {
     if (sinConexion) return;
     setRefrescandoManualmente(true);
     try {
-      await actualizar();
+      await Promise.all([
+        actualizar(),
+        recetaId === undefined
+          ? undefined
+          : consultaEliminacion.refetch({ cancelRefetch: false }),
+      ]);
     } finally {
       setRefrescandoManualmente(false);
     }
@@ -162,13 +191,8 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
 
   const mutacion = useMutation({
     mutationFn: async () => {
-      comprobarCuenta(cliente, usuarioId);
-      const sesion = await obtenerSesionRecordada();
-      comprobarCuenta(cliente, usuarioId);
-      if (sesion?.perfil.id !== usuarioId) {
-        throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA");
-      }
-      return cancelarSolicitud(id, sesion.token);
+      const token = await obtenerTokenDeCuenta(cliente, usuarioId);
+      return cancelarSolicitud(id, token);
     },
 
     retry: false,
@@ -208,10 +232,16 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
     },
   });
 
-  const solicitud = accesoPerdido(consulta.error) ? undefined : consulta.data;
-
+  const puedeReenviar =
+    solicitud?.estado === "rechazada" &&
+    detalleVisible &&
+    !sinConexion &&
+    consultaEliminacion.isSuccess &&
+    consultaEliminacion.fetchStatus === "idle" &&
+    consultaEliminacion.data === false;
   const puedeCancelar =
     solicitud?.estado === "pendiente" &&
+    consultaEliminacion.data !== true &&
     !sinConexion &&
     consulta.isSuccess &&
     !refrescandoManualmente &&
@@ -232,11 +262,13 @@ export const useDetalleSolicitud = (usuarioId: number, id: number) => {
   }
   return {
     consulta,
+    consultaEliminacion,
     solicitud,
     sinConexion,
     actualizar,
     refrescandoManualmente,
     refrescarManualmente,
+    puedeReenviar,
     puedeCancelar,
     cancelar,
     mutacion,
@@ -250,6 +282,15 @@ function comprobarCuenta(cliente: QueryClient, usuarioId: number) {
   if (!cuentaVigente(cliente, usuarioId)) {
     throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA");
   }
+}
+async function obtenerTokenDeCuenta(cliente: QueryClient, usuarioId: number) {
+  comprobarCuenta(cliente, usuarioId);
+  const sesion = await obtenerSesionRecordada();
+  comprobarCuenta(cliente, usuarioId);
+  if (sesion?.perfil.id !== usuarioId) {
+    throw new AxiosError("La sesión cambió.", "SESION_CAMBIADA");
+  }
+  return sesion.token;
 }
 function accesoPerdido(error: unknown) {
   return (

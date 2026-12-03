@@ -1,3 +1,4 @@
+import AvisoAccionReceta from "@/components/mis-recetas/AvisoAccionReceta";
 import BotonesMisRecetas from "@/components/mis-recetas/BotonesMisRecetas";
 import { ValoracionMiReceta } from "@/components/mis-recetas/ValoracionMiReceta";
 import { BotonLecturaReceta } from "@/components/recetas/BotonLecturaReceta";
@@ -6,8 +7,8 @@ import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { DatosReceta } from "@/components/recetas/InformacionReceta";
 import { AppButton } from "@/components/ui/appButton";
 import { BotonVolver } from "@/components/ui/botonVolver";
-import { TemaFormulario } from "@/constants/theme";
 import useAccesoCrear from "@/hooks/useAccesoCrear";
+import { useAvisoOperacionReceta } from "@/hooks/useAvisoOperacionReceta";
 import useCabecerasImagenReceta from "@/hooks/useCabecerasImagenReceta";
 import { useConexion } from "@/hooks/useConexion";
 import useDetalleMiReceta from "@/hooks/useDetalleMiReceta";
@@ -101,7 +102,8 @@ function DetalleConSesion({
   const { cabecerasImagen, errorCabeceraImagen } =
     useCabecerasImagenReceta(usuarioId);
   const { sinConexion } = useConexion();
-  const publicacion = usePublicarMiReceta(usuarioId);
+  const avisosOperacion = useAvisoOperacionReceta();
+  const publicacion = usePublicarMiReceta(usuarioId, avisosOperacion.iniciarAviso);
   const { receta } = consulta;
   const actualizar = () => {
     void consulta.refetch({ cancelRefetch: false });
@@ -150,17 +152,13 @@ function DetalleConSesion({
     >
       {aviso && <Text style={styles.estadoTexto}>{aviso}</Text>}
 
-      {publicacion.mensaje && (
-        <Text
-          accessibilityLiveRegion="polite"
-          accessibilityRole={publicacion.hayError ? "alert" : undefined}
-          style={[
-            styles.estadoTexto,
-            publicacion.hayError && { color: TemaFormulario.colores.error },
-          ]}
-        >
-          {publicacion.mensaje}
-        </Text>
+      {avisosOperacion.aviso && (
+        <View style={propia.avisoAccion}>
+          <AvisoAccionReceta
+            aviso={avisosOperacion.aviso}
+            onCerrar={avisosOperacion.cerrarAviso}
+          />
+        </View>
       )}
 
       {/* La foto espera a que estén listas las cabeceras de la cuenta. */}
@@ -336,6 +334,7 @@ const propia = StyleSheet.create({
   enRevision: { backgroundColor: "#FFE8A3" },
   textoRevision: { color: "#744900" },
   avisoRevision: { marginHorizontal: 16, marginTop: 4 },
+  avisoAccion: { marginHorizontal: 16, marginVertical: 8 },
   gestion: {
     marginHorizontal: 16,
     marginTop: 16,

@@ -6,13 +6,22 @@ import {
 import { CLAVE_SESION } from "@/config/cliente-query";
 import type { MisRecetas } from "@/types/mis-recetas";
 import type { Perfil } from "@/types/perfil";
-import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { obtenerMensajeError } from "@/utils/mensajeError";
+import {
+  useMutation,
+  useQueryClient,
+  type InfiniteData,
+} from "@tanstack/react-query";
 import { AxiosError, isAxiosError } from "axios";
+import type { IniciarAvisoReceta } from "./useAvisoOperacionReceta";
 import { esFalloDeConexion, useConexion } from "./useConexion";
 
 type PaginaMisRecetas = Awaited<ReturnType<typeof obtenerMisRecetasApi>>;
 
-export default function useEliminarMiReceta(usuarioId: number) {
+export default function useEliminarMiReceta(
+  usuarioId: number,
+  iniciarAviso: IniciarAvisoReceta,
+) {
   const cliente = useQueryClient();
   const { sinConexion } = useConexion();
   const claveMutacion = ["eliminar-mi-receta", usuarioId] as const;
@@ -30,9 +39,9 @@ export default function useEliminarMiReceta(usuarioId: number) {
         await eliminarMiRecetaApi(receta.id);
       } catch (error) {
         if (cuentaVigente() && requiereComprobar(error)) {
-          const confirmada = await consultarEliminacionMiRecetaApi(receta.id).catch(
-            () => false,
-          );
+          const confirmada = await consultarEliminacionMiRecetaApi(
+            receta.id,
+          ).catch(() => false);
           if (confirmada) return;
         }
         throw error;
@@ -53,7 +62,11 @@ export default function useEliminarMiReceta(usuarioId: number) {
       cliente.setQueriesData<InfiniteData<PaginaMisRecetas>>(
         listasVigentes,
         (listado) => {
-          if (!listado?.pages.some((pagina) => pagina.recetas.some((item) => item.id === receta.id))) {
+          if (
+            !listado?.pages.some((pagina) =>
+              pagina.recetas.some((item) => item.id === receta.id),
+            )
+          ) {
             return listado;
           }
           return {
@@ -68,11 +81,19 @@ export default function useEliminarMiReceta(usuarioId: number) {
       );
 
       void cliente.invalidateQueries({ queryKey: claveListas });
-      void cliente.invalidateQueries({ queryKey: ["mis-recetas-detalle", usuarioId, receta.id] });
-      void cliente.invalidateQueries({ queryKey: ["mis-solicitudes", usuarioId] });
+      void cliente.invalidateQueries({
+        queryKey: ["mis-recetas-detalle", usuarioId, receta.id],
+      });
+      void cliente.invalidateQueries({
+        queryKey: ["mis-solicitudes", usuarioId],
+      });
       if (receta.solicitud_pendiente) {
         void cliente.invalidateQueries({
-          queryKey: ["mis-solicitudes-detalle", usuarioId, receta.solicitud_pendiente.id],
+          queryKey: [
+            "mis-solicitudes-detalle",
+            usuarioId,
+            receta.solicitud_pendiente.id,
+          ],
         });
       }
       if (receta.visibilidad === "publicada") {
@@ -81,15 +102,31 @@ export default function useEliminarMiReceta(usuarioId: number) {
     },
   });
 
-  function eliminar(receta: MisRecetas, alConfirmar: () => void) {
+  function eliminar(receta: MisRecetas) {
     if (
-      !sinConexion && cuentaVigente() &&
-      (receta.visibilidad === "privada" || receta.visibilidad === "publicada") &&
+      !sinConexion &&
+      cuentaVigente() &&
+      (receta.visibilidad === "privada" ||
+        receta.visibilidad === "publicada") &&
       cliente.isMutating({ mutationKey: claveMutacion, exact: true }) === 0
     ) {
+      const notificar = iniciarAviso();
       mutacion.mutate(receta, {
         onSuccess: () => {
-          if (cuentaVigente()) alConfirmar();
+          if (!cuentaVigente()) return;
+          notificar({
+            tipo: "exito",
+            mensaje: `La receta "${receta.nombre}" se eliminó.`,
+          });
+        },
+        onError: (error) => {
+          if (!cuentaVigente()) return;
+          notificar({
+            tipo: "error",
+            mensaje:
+              obtenerMensajeError(error) ??
+              "No pudimos confirmar la eliminación.",
+          });
         },
       });
     }
@@ -102,8 +139,10 @@ function requiereComprobar(error: unknown) {
   if (!isAxiosError(error)) return false;
   const estado = error.response?.status;
   return (
-    esFalloDeConexion(error) || estado === 422 ||
+    esFalloDeConexion(error) ||
+    estado === 422 ||
     (estado !== undefined && estado >= 500) ||
-    error.code === "NO_DATA" || error.code === "ERR_BAD_RESPONSE"
+    error.code === "NO_DATA" ||
+    error.code === "ERR_BAD_RESPONSE"
   );
 }

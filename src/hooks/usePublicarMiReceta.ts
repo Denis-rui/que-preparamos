@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { AxiosError, isAxiosError } from "axios";
 import { randomUUID } from "expo-crypto";
+import type { IniciarAvisoReceta } from "./useAvisoOperacionReceta";
 import { esFalloDeConexion, useConexion } from "./useConexion";
 
 type RecetaParaPublicar = Pick<Data, "id" | "version"> & {
@@ -31,7 +32,10 @@ const mensajes: Record<EstadoPublicacion, string> = {
   cancelada: "La solicitud anterior fue cancelada. Puedes volver a publicar.",
 };
 
-export default function usePublicarMiReceta(usuarioId: number) {
+export default function usePublicarMiReceta(
+  usuarioId: number,
+  iniciarAviso: IniciarAvisoReceta,
+) {
   const cliente = useQueryClient();
   const { sinConexion } = useConexion();
   const claveMutacion = ["publicar-mi-receta", usuarioId] as const;
@@ -193,19 +197,32 @@ export default function usePublicarMiReceta(usuarioId: number) {
       return;
     }
 
-    mutacion.mutate(receta);
+    const notificar = iniciarAviso();
+    mutacion.mutate(receta, {
+      onSuccess: ({ estado }) => {
+        if (!cuentaVigente()) return;
+        notificar({
+          tipo:
+            estado === "rechazada" || estado === "cancelada"
+              ? "informacion"
+              : "exito",
+          mensaje: mensajes[estado],
+        });
+      },
+      onError: (error) => {
+        if (!cuentaVigente()) return;
+        notificar({
+          tipo: "error",
+          mensaje: mensajeFallo(error) ?? "No pudimos publicar la receta.",
+        });
+      },
+    });
   }
-
-  const mensaje = mutacion.data
-    ? mensajes[mutacion.data.estado]
-    : mensajeFallo(mutacion.error);
 
   return {
     publicar,
     puedePublicar: !sinConexion && !publicando,
     recetaEnPublicacion: mutacion.isPending ? mutacion.variables.id : undefined,
-    mensaje,
-    hayError: mutacion.isError,
   };
 }
 

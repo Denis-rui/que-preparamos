@@ -1,4 +1,5 @@
 import { TemaFormulario } from "@/constants/theme";
+import { useAvisoOperacionReceta } from "@/hooks/useAvisoOperacionReceta";
 import { useConexion } from "@/hooks/useConexion";
 import useEliminarMiReceta from "@/hooks/useEliminarMiReceta";
 import useMisRecetas from "@/hooks/useMisRecetas";
@@ -21,6 +22,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import AvisoAccionReceta from "./AvisoAccionReceta";
 import Borradores from "./borradores";
 import EstadoListado from "./EstadoListado";
 import ListaMisRecetas from "./ListaMisRecetas";
@@ -32,8 +34,12 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   const [texto, setTexto] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const { sinConexion } = useConexion();
-  const publicacion = usePublicarMiReceta(usuarioId);
-  const { mutacion: eliminacion, eliminar } = useEliminarMiReceta(usuarioId);
+  const { aviso, iniciarAviso, cerrarAviso } = useAvisoOperacionReceta();
+  const publicacion = usePublicarMiReceta(usuarioId, iniciarAviso);
+  const { mutacion: eliminacion, eliminar } = useEliminarMiReceta(
+    usuarioId,
+    iniciarAviso,
+  );
   const [verBorradores, setVerBorradores] = useState(false);
   const {
     consultaGuardada: consulta,
@@ -119,6 +125,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   }
 
   function seleccionarFiltro(nuevoFiltro: "privadas" | "publicadas") {
+    if (verBorradores || nuevoFiltro !== filtro) cerrarAviso();
     setVerBorradores(false);
     if (nuevoFiltro === filtro) return;
     setFiltro(nuevoFiltro);
@@ -128,20 +135,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
 
   function confirmarEliminacion(receta: MisRecetas) {
     const mensaje = `¿Estás seguro de eliminar la receta ${receta.nombre}?`;
-    const ejecutarEliminacion = () => {
-      eliminar(receta, () => {
-        const confirmacion = `La receta "${receta.nombre}" se eliminó.`;
-        if (Platform.OS === "web") {
-          window.alert(confirmacion);
-        } else {
-          Alert.alert("Receta eliminada", confirmacion, [{ text: "Aceptar" }]);
-        }
-      });
-    };
 
     if (Platform.OS === "web") {
       if (window.confirm(`¿Eliminar receta?\n${mensaje}`))
-        ejecutarEliminacion();
+        eliminar(receta);
       return;
     }
     Alert.alert("¿Eliminar receta?", mensaje, [
@@ -149,7 +146,7 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
       {
         text: "Eliminar",
         style: "destructive",
-        onPress: ejecutarEliminacion,
+        onPress: () => eliminar(receta),
       },
     ]);
   }
@@ -281,7 +278,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
         </Pressable>
         <Pressable
           accessibilityRole="tab"
-          onPress={() => setVerBorradores(true)}
+          onPress={() => {
+            cerrarAviso();
+            setVerBorradores(true);
+          }}
           accessibilityState={{ selected: verBorradores }}
           style={[s.pestana, verBorradores && s.pestanaActiva]}
         >
@@ -387,30 +387,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
               {errorCabeceraImagen}
             </Text>
           )}
-          {publicacion.mensaje && (
-            <Text
-              accessibilityLiveRegion="polite"
-              accessibilityRole={publicacion.hayError ? "alert" : undefined}
-              style={[
-                s.texto,
-                publicacion.hayError && { color: TemaFormulario.colores.error },
-              ]}
-            >
-              {publicacion.mensaje}
-            </Text>
-          )}
+          <AvisoAccionReceta aviso={aviso} onCerrar={cerrarAviso} />
           {eliminacion.isPending && (
             <Text accessibilityLiveRegion="polite" style={s.texto}>
               Eliminando {eliminacion.variables.nombre}…
-            </Text>
-          )}
-          {eliminacion.isError && (
-            <Text
-              accessibilityRole="alert"
-              style={[s.texto, { color: TemaFormulario.colores.error }]}
-            >
-              {obtenerMensajeError(eliminacion.error) ??
-                "No pudimos confirmar la eliminación."}
             </Text>
           )}
           {mostrarContenido()}

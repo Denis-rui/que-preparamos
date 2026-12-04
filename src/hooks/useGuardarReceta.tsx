@@ -71,7 +71,7 @@ const useGuardarReceta = (
       if ((await obtenerToken()) !== envio.token) {
         throw new AxiosError("La sesion ha cambiado", "SESION_CAMBIADA");
       }
-      const estado = await publicarReceta(envio.idReceta, envio.clave);
+      const { estado } = await publicarReceta(envio.idReceta, envio.clave);
 
       return {
         tipo: "publicacion",

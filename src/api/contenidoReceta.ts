@@ -37,9 +37,11 @@ export function prepararContenidoReceta(datos: DatosFormularioReceta) {
 
 export type ContenidoReceta = ReturnType<typeof prepararContenidoReceta>;
 
+type ImagenReceta = NonNullable<DatosFormularioReceta["imagen"]>;
+
 export async function prepararMultipartReceta(
   contenido: ContenidoReceta & { version?: number },
-  imagen: NonNullable<DatosFormularioReceta["imagen"]>,
+  imagen: ImagenReceta,
 ): Promise<FormData> {
   const cuerpo = new FormData();
 
@@ -51,6 +53,14 @@ export async function prepararMultipartReceta(
     );
   }
 
+  await adjuntarImagenReceta(cuerpo, imagen);
+  return cuerpo;
+}
+
+export async function adjuntarImagenReceta(
+  cuerpo: FormData,
+  imagen: ImagenReceta,
+) {
   const tiposPorExtension: Record<string, string> = {
     jpg: "image/jpeg",
     jpeg: "image/jpeg",
@@ -112,6 +122,4 @@ export async function prepararMultipartReceta(
       type: tipo,
     });
   }
-
-  return cuerpo;
 }

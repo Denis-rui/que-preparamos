@@ -1,6 +1,9 @@
 import { TemaFormulario } from "@/constants/theme";
-import { useConexion } from "@/hooks/useConexion";
+import { useAvisoOperacionReceta } from "@/hooks/useAvisoOperacionReceta";
+import useEliminarMiReceta from "@/hooks/useEliminarMiReceta";
 import useMisRecetas from "@/hooks/useMisRecetas";
+import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
+import type { MisRecetas } from "@/types/mis-recetas";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { Ionicons } from "@expo/vector-icons";
 import { isAxiosError } from "axios";
@@ -8,7 +11,9 @@ import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +21,7 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import AvisoAccionReceta from "./AvisoAccionReceta";
 import Borradores from "./borradores";
 import EstadoListado from "./EstadoListado";
 import ListaMisRecetas from "./ListaMisRecetas";
@@ -26,13 +32,19 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   const [filtro, setFiltro] = useState<"privadas" | "publicadas">("privadas");
   const [texto, setTexto] = useState("");
   const [busqueda, setBusqueda] = useState("");
-  const { sinConexion } = useConexion();
+  const { aviso, iniciarAviso, cerrarAviso } = useAvisoOperacionReceta();
+  const publicacion = usePublicarMiReceta(usuarioId, iniciarAviso);
+  const { mutacion: eliminacion, eliminar } = useEliminarMiReceta(
+    usuarioId,
+    iniciarAviso,
+  );
   const [verBorradores, setVerBorradores] = useState(false);
   const {
     consultaGuardada: consulta,
     recetas,
     cabecerasImagen,
     errorCabeceraImagen,
+    sinConexion,
   } = useMisRecetas(usuarioId, filtro, busqueda, !verBorradores);
 
   const errorAcceso =
@@ -85,9 +97,9 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
       setMenuVisible(true);
     });
   }
-  function actualizar() {
-    if (sinConexion || consulta.isPaused || consulta.isFetching) return;
-    void consulta.refetch();
+  async function actualizar() {
+    if (sinConexion || consulta.isPaused) return;
+    await consulta.refetch({ cancelRefetch: false });
   }
   function cargarMas() {
     if (
@@ -112,11 +124,30 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
   }
 
   function seleccionarFiltro(nuevoFiltro: "privadas" | "publicadas") {
+    if (verBorradores || nuevoFiltro !== filtro) cerrarAviso();
     setVerBorradores(false);
     if (nuevoFiltro === filtro) return;
     setFiltro(nuevoFiltro);
     setTexto("");
     setBusqueda("");
+  }
+
+  function confirmarEliminacion(receta: MisRecetas) {
+    const mensaje = `¿Estás seguro de eliminar la receta ${receta.nombre}?`;
+
+    if (Platform.OS === "web") {
+      if (window.confirm(`¿Eliminar receta?\n${mensaje}`))
+        eliminar(receta);
+      return;
+    }
+    Alert.alert("¿Eliminar receta?", mensaje, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Eliminar",
+        style: "destructive",
+        onPress: () => eliminar(receta),
+      },
+    ]);
   }
 
   function mostrarContenido() {
@@ -168,11 +199,42 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
         cargarMas={cargarMas}
         cargarAutomaticamente={cargarAutomaticamente}
         cabecerasImagen={cabecerasImagen}
+        recetaEnPublicacion={publicacion.recetaEnPublicacion}
+        recetaEnEliminacion={
+          eliminacion.isPending ? eliminacion.variables.id : undefined
+        }
         enAbrir={(id) => {
           router.push({
             pathname: "/mis-recetas/[id]",
             params: { id },
           });
+        }}
+        manejadores={{
+          opciones:
+            sinConexion || eliminacion.isPending
+              ? undefined
+              : confirmarEliminacion,
+          editar: (receta) =>
+            router.push({
+              pathname: "/mis-recetas/editar/[id]",
+              params: { id: receta.id },
+            }),
+          publicar: publicacion.puedePublicar
+            ? publicacion.publicar
+            : undefined,
+          corregir: (receta) =>
+            router.push({
+              pathname: "/mis-recetas/editar/[id]",
+              params: { id: receta.id, modo: "correccion" },
+            }),
+          "ver-solicitud": (receta) => {
+            if (receta.solicitud_pendiente) {
+              router.push({
+                pathname: "/mis-solicitudes/[id]",
+                params: { id: receta.solicitud_pendiente.id },
+              });
+            }
+          },
         }}
       />
     );
@@ -215,7 +277,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
         </Pressable>
         <Pressable
           accessibilityRole="tab"
-          onPress={() => setVerBorradores(true)}
+          onPress={() => {
+            cerrarAviso();
+            setVerBorradores(true);
+          }}
           accessibilityState={{ selected: verBorradores }}
           style={[s.pestana, verBorradores && s.pestanaActiva]}
         >
@@ -238,7 +303,10 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
             />
           </View>
           <View style={s.contenedorMisSolicitudes}>
-            <Pressable>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push("/mis-solicitudes")}
+            >
               <Text style={s.textoMisSolicitudes}>Mis solicitudes</Text>
             </Pressable>
             <View style={s.contenedorMasOpciones}>
@@ -284,6 +352,11 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
                     ]}
                   >
                     <Pressable
+                      accessibilityRole="link"
+                      onPress={() => {
+                        setMenuVisible(false);
+                        router.push("/mis-recetas/eliminadas");
+                      }}
                       style={({ pressed }) => [
                         s.opcion,
                         pressed && s.opcionPresionada,
@@ -308,9 +381,15 @@ const ListadoMisRecetas = ({ usuarioId }: Props) => {
           {preparandoBusqueda && (
             <ActivityIndicator size="large" color="#FF5008" />
           )}
-          {errorCabeceraImagen && (
+          {filtro === "privadas" && errorCabeceraImagen && (
             <Text accessibilityRole="alert" style={s.texto}>
               {errorCabeceraImagen}
+            </Text>
+          )}
+          <AvisoAccionReceta aviso={aviso} onCerrar={cerrarAviso} />
+          {eliminacion.isPending && (
+            <Text accessibilityLiveRegion="polite" style={s.texto}>
+              Eliminando {eliminacion.variables.nombre}…
             </Text>
           )}
           {mostrarContenido()}

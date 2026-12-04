@@ -1,3 +1,5 @@
+import { obtenerUrlImagenPublicaMiReceta } from "@/api/mis-recetas";
+import AvisoAccionReceta from "@/components/mis-recetas/AvisoAccionReceta";
 import BotonesMisRecetas from "@/components/mis-recetas/BotonesMisRecetas";
 import { ValoracionMiReceta } from "@/components/mis-recetas/ValoracionMiReceta";
 import { BotonLecturaReceta } from "@/components/recetas/BotonLecturaReceta";
@@ -7,14 +9,16 @@ import { DatosReceta } from "@/components/recetas/InformacionReceta";
 import { AppButton } from "@/components/ui/appButton";
 import { BotonVolver } from "@/components/ui/botonVolver";
 import useAccesoCrear from "@/hooks/useAccesoCrear";
+import { useAvisoOperacionReceta } from "@/hooks/useAvisoOperacionReceta";
 import useCabecerasImagenReceta from "@/hooks/useCabecerasImagenReceta";
 import { useConexion } from "@/hooks/useConexion";
 import useDetalleMiReceta from "@/hooks/useDetalleMiReceta";
+import usePublicarMiReceta from "@/hooks/usePublicarMiReceta";
 import { styles } from "@/styles/receta.styles";
 import { obtenerMensajeError } from "@/utils/mensajeError";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -26,7 +30,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 const DetalleMiReceta = () => {
-  const { id: parametro } = useLocalSearchParams<{ id: string }>();
+  const { id: parametro, gestionar } = useLocalSearchParams<{
+    id: string;
+    gestionar?: string;
+  }>();
   const id =
     typeof parametro === "string" && /^[1-9][0-9]*$/.test(parametro)
       ? Number(parametro)
@@ -77,6 +84,7 @@ const DetalleMiReceta = () => {
           key={acceso.usuarioId + ":" + id}
           usuarioId={acceso.usuarioId}
           id={id}
+          mostrarGestion={gestionar === "1"}
         />
       ) : null}
     </SafeAreaView>
@@ -85,19 +93,26 @@ const DetalleMiReceta = () => {
 function DetalleConSesion({
   usuarioId,
   id,
+  mostrarGestion,
 }: {
   usuarioId: number;
   id: number;
+  mostrarGestion: boolean;
 }) {
   const consulta = useDetalleMiReceta(usuarioId, id);
   const { cabecerasImagen, errorCabeceraImagen } =
     useCabecerasImagenReceta(usuarioId);
   const { sinConexion } = useConexion();
+  const avisosOperacion = useAvisoOperacionReceta();
+  const publicacion = usePublicarMiReceta(usuarioId, avisosOperacion.iniciarAviso);
   const { receta } = consulta;
   const actualizar = () => {
     void consulta.refetch({ cancelRefetch: false });
   };
-  const [gestionAbierta, setGestionAbierta] = useState(false);
+  const [gestionAbierta, setGestionAbierta] = useState(mostrarGestion);
+  useEffect(() => {
+    if (mostrarGestion) setGestionAbierta(true);
+  }, [mostrarGestion]);
 
   if (!receta) {
     if (sinConexion || consulta.isPaused) {
@@ -116,8 +131,18 @@ function DetalleConSesion({
     );
   }
   const publicada = receta.visibilidad === "publicada";
+  const imagen = publicada
+    ? obtenerUrlImagenPublicaMiReceta({
+        id: receta.id,
+        version: receta.version,
+        actualizada: receta.updated_at,
+        publicada: receta.publicada_en,
+      })
+    : cabecerasImagen
+      ? receta.imagen_url
+      : null;
   const aviso =
-    errorCabeceraImagen ??
+    (publicada ? null : errorCabeceraImagen) ??
     (sinConexion || consulta.isPaused
       ? "Sin conexión."
       : consulta.isRefetchError
@@ -138,11 +163,19 @@ function DetalleConSesion({
     >
       {aviso && <Text style={styles.estadoTexto}>{aviso}</Text>}
 
-      {/* La foto espera a que estén listas las cabeceras de la cuenta. */}
+      {avisosOperacion.aviso && (
+        <View style={propia.avisoAccion}>
+          <AvisoAccionReceta
+            aviso={avisosOperacion.aviso}
+            onCerrar={avisosOperacion.cerrarAviso}
+          />
+        </View>
+      )}
+
       <FotoReceta
         key={consulta.dataUpdatedAt}
-        uri={cabecerasImagen ? receta.imagen_url : null}
-        cabeceras={cabecerasImagen ?? undefined}
+        uri={imagen}
+        cabeceras={publicada ? undefined : cabecerasImagen ?? undefined}
         style={styles.imagen}
       />
 
@@ -226,12 +259,27 @@ function DetalleConSesion({
         {gestionAbierta && (
           <BotonesMisRecetas
             receta={receta}
+            publicando={publicacion.recetaEnPublicacion === receta.id}
             manejadores={{
               editar: (propia) =>
                 router.push({
                   pathname: "/mis-recetas/editar/[id]",
                   params: { id: propia.id },
                 }),
+              publicar: publicacion.puedePublicar ? publicacion.publicar : undefined,
+              corregir: (propia) =>
+                router.push({
+                  pathname: "/mis-recetas/editar/[id]",
+                  params: { id: propia.id, modo: "correccion" },
+                }),
+              "ver-solicitud": (propia) => {
+                if (propia.solicitud_pendiente) {
+                  router.push({
+                    pathname: "/mis-solicitudes/[id]",
+                    params: { id: propia.solicitud_pendiente.id },
+                  });
+                }
+              },
             }}
           />
         )}
@@ -296,6 +344,7 @@ const propia = StyleSheet.create({
   enRevision: { backgroundColor: "#FFE8A3" },
   textoRevision: { color: "#744900" },
   avisoRevision: { marginHorizontal: 16, marginTop: 4 },
+  avisoAccion: { marginHorizontal: 16, marginVertical: 8 },
   gestion: {
     marginHorizontal: 16,
     marginTop: 16,

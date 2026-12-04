@@ -12,12 +12,13 @@
     },
     "android": {
       "package": "com.quepreparamos.app",
-      "adaptiveIcon": {
+      /* "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
-      },
+      }, */
+      "icon": "./assets/images/quePreparamos-logo-app.png",
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -29,9 +30,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FCF9EE",
+          "image": "./assets/images/quePreparamos-logo-app.png",
+          "imageWidth": 160
         }
       ],
       "expo-font",

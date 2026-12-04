@@ -17,6 +17,7 @@ import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { ProtectorSalidaProvider } from "@/components/crear/protectorSalida";
 import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
+import { useNotificacionesPush } from "@/hooks/useNotificacionesPush";
 import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -62,6 +63,8 @@ export default function RootLayout() {
                   <Stack.Screen name="mis-solicitudes/index" />
                   <Stack.Screen name="mis-solicitudes/[id]" />
                 </Stack>
+
+                <NotificacionesPush />
               </ProtectorSalidaProvider>
             )}
           </ThemeProvider>
@@ -73,5 +76,10 @@ export default function RootLayout() {
 
 function SincronizacionFavoritos() {
   useSincronizarFavoritos();
+  return null;
+}
+
+function NotificacionesPush() {
+  useNotificacionesPush();
   return null;
 }

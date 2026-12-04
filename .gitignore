@@ -49,3 +49,5 @@ example
 
 # Configuraciones de IDE
 .idea/
+
+google-services.json

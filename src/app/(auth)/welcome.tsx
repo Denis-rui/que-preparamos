@@ -6,6 +6,7 @@ import { esFalloDeConexion } from "@/hooks/useConexion";
 import { obtenerPerfilRecordado, obtenerToken } from "@/storage/token";
 import { getWelcomeStyles } from "@/styles/welcome.styles";
 import { obtenerMensajeError } from "@/utils/mensajeError";
+import { reiniciarNavegacion } from "@/utils/navegacion";
 import { isAxiosError } from "axios";
 import { Image } from "expo-image";
 import { getNetworkStateAsync } from "expo-network";
@@ -68,6 +69,15 @@ export default function Welcome() {
 
   useEffect(() => {
     let activo = true;
+
+    // Entra a las pestañas y, si venimos de un aviso, abre esa solicitud encima.
+    function entrarALaApp() {
+      const destino = arranque.destinoAviso;
+      arranque.destinoAviso = null;
+      if (destino) reiniciarNavegacion("/(tabs)", destino);
+      else router.replace("/(tabs)");
+    }
+
     async function restaurarSesion() {
       try {
         const token = await obtenerToken();
@@ -77,7 +87,7 @@ export default function Welcome() {
           // La copia identifica la cuenta local; no autoriza operaciones del servidor.
           if (await obtenerPerfilRecordado()) {
             if (activo && (await obtenerToken()) === token)
-              router.replace("/(tabs)");
+              entrarALaApp();
           } else if (activo) {
             setAviso("Conéctate para comprobar esta sesión por primera vez.");
           }
@@ -85,10 +95,10 @@ export default function Welcome() {
         }
         // Tener un token guardado no demuestra que siga siendo válido.
         await obtenerPerfil();
-        if (activo) router.replace("/(tabs)");
+        if (activo) entrarALaApp();
       } catch (error) {
         if (esFalloDeConexion(error) && (await obtenerPerfilRecordado())) {
-          if (activo) router.replace("/(tabs)");
+          if (activo) entrarALaApp();
           return;
         }
         // El cliente compartido ya redirige los 401. Los demás errores
@@ -102,6 +112,8 @@ export default function Welcome() {
           );
         }
       } finally {
+        arranque.restaurando = false;
+        arranque.destinoAviso = null;
         if (activo) setOcupado(false);
       }
     }

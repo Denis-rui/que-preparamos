@@ -6,6 +6,7 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
   }
 
   const androidPackage = process.env.GOOGLE_ANDROID_PACKAGE?.trim();
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim();
   const iosBundle = process.env.GOOGLE_IOS_BUNDLE_IDENTIFIER?.trim();
   const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
   const googleSuffix = ".apps.googleusercontent.com";
@@ -24,6 +25,7 @@ export default function appConfig({ config }: ConfigContext): ExpoConfig {
     android: {
       ...config.android,
       package: androidPackage || config.android?.package,
+      googleServicesFile: googleServicesFile || config.android?.googleServicesFile,
     },
     ios: {
       ...config.ios,

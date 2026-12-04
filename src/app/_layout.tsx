@@ -18,6 +18,7 @@ import { ProtectorSalidaProvider } from "@/components/crear/protectorSalida";
 import { AvisoFavoritosProvider } from "@/components/recetas/AvisoFavoritos";
 import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
+import { useNotificacionesPush } from "@/hooks/useNotificacionesPush";
 import { useSincronizarFavoritos } from "@/hooks/useSincronizarFavoritos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -64,6 +65,7 @@ export default function RootLayout() {
                     <Stack.Screen name="mis-solicitudes/index" />
                     <Stack.Screen name="mis-solicitudes/[id]" />
                   </Stack>
+                  <NotificacionesPush />
                 </AvisoFavoritosProvider>
               </ProtectorSalidaProvider>
             )}
@@ -76,5 +78,10 @@ export default function RootLayout() {
 
 function SincronizacionFavoritos() {
   useSincronizarFavoritos();
+  return null;
+}
+
+function NotificacionesPush() {
+  useNotificacionesPush();
   return null;
 }

@@ -30,11 +30,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FCF9EE",
-          "image": "./assets/images/quePreparamos-logo-splash.png",
-          "imageWidth": 184
+          "backgroundColor": "#FCF9EE"
         }
       ],
+      "./scripts/with-full-size-android-splash.js",
       "expo-font",
       [
         "expo-image-picker",

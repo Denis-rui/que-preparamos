@@ -14,8 +14,6 @@ import { scheduleOnRN } from "react-native-worklets";
 
 const INITIAL_SCALE_FACTOR = Dimensions.get("screen").height / 90;
 const DURATION = 600;
-const SPLASH_NATIVE_LOGO_SIZE = 184;
-const SPLASH_GROWTH_DURATION = 240;
 const SPLASH_FADE_DELAY = 520;
 const SPLASH_FADE_DURATION = 280;
 
@@ -23,26 +21,16 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
   const { width, height } = useWindowDimensions();
   const [visible, setVisible] = useState(true);
   const [laidOut, setLaidOut] = useState(false);
-  const growth = useSharedValue(0);
+  const [logoSettled, setLogoSettled] = useState(false);
   const opacity = useSharedValue(1);
 
   const logoSize = Math.min(width * 0.8, height * 0.55, 384);
-  const initialScale = Math.min(1, SPLASH_NATIVE_LOGO_SIZE / logoSize);
-  const logoMotion = useAnimatedStyle(() => ({
-    transform: [{ scale: initialScale + (1 - initialScale) * growth.get() }],
-  }));
   const overlayMotion = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
   useEffect(() => {
-    if (!laidOut || !ready) return;
+    if (!laidOut || !ready || !logoSettled) return;
 
     SplashScreen.hide();
-    growth.set(
-      withTiming(1, {
-        duration: SPLASH_GROWTH_DURATION,
-        easing: Easing.out(Easing.quad),
-      }),
-    );
     opacity.set(
       withDelay(
         SPLASH_FADE_DELAY,
@@ -56,7 +44,7 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
         ),
       ),
     );
-  }, [growth, laidOut, opacity, ready]);
+  }, [laidOut, logoSettled, opacity, ready]);
 
   if (!visible) return null;
 
@@ -65,13 +53,13 @@ export function AnimatedSplashOverlay({ ready }: { ready: boolean }) {
       onLayout={() => setLaidOut(true)}
       style={[styles.splashOverlay, overlayMotion]}
     >
-      <Animated.View style={logoMotion}>
-        <Image
-          style={{ width: logoSize, height: logoSize }}
-          source={require("@/assets/images/quePreparamos-logo-splash.png")}
-          contentFit="contain"
-        />
-      </Animated.View>
+      <Image
+        style={{ width: logoSize, height: logoSize }}
+        source={require("@/assets/images/quePreparamos-logo-splash.png")}
+        contentFit="contain"
+        onDisplay={() => setLogoSettled(true)}
+        onError={() => setLogoSettled(true)}
+      />
     </Animated.View>
   );
 }

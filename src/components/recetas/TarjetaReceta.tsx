@@ -7,6 +7,7 @@ import { Pressable, Text, View } from "react-native";
 import { FotoReceta } from "./FotoReceta";
 import { CorazonFavorito } from "./CorazonFavorito";
 import { useFavoritoLocal } from "@/hooks/useFavoritoLocal";
+import { useAvisoFavoritos } from "./AvisoFavoritos";
 
 // Tarjeta compartida entre Inicio y Explorar.
 export function TarjetaReceta({
@@ -21,10 +22,12 @@ export function TarjetaReceta({
 }) {
   const horizontal = variante === "horizontal";
   const favorito = useFavoritoLocal(String(receta.id));
+  const mostrarAviso = useAvisoFavoritos();
+  const corazonDeshabilitado = favorito.ocupado || (!favorito.preparado && !favorito.errorLectura);
   return (
-    <Pressable 
-      onPress={()=> router.push(`/receta/${receta.id}`)}
-      style={({pressed}) =>[
+    <Pressable
+      onPress={() => router.push(`/receta/${receta.id}`)}
+      style={({ pressed }) => [
         s.tarjeta,
         horizontal ? s.horizontal : s.cuadricula,
         horizontal && alto !== undefined && estiloAltoTarjeta(alto),
@@ -38,11 +41,11 @@ export function TarjetaReceta({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={`${favorito.esFavorito ? "Quitar de favoritos" : "Guardar en favoritos y descargar"}: ${receta.nombre}`}
-          accessibilityState={{ selected: favorito.esFavorito, disabled: favorito.ocupado || !favorito.preparado, busy: favorito.ocupado }}
-          disabled={favorito.ocupado || !favorito.preparado}
+          accessibilityState={{ selected: favorito.esFavorito, disabled: corazonDeshabilitado, busy: favorito.ocupado }}
+          disabled={corazonDeshabilitado}
           onPress={(event) => {
             event.stopPropagation();
-            void favorito.alternar();
+            void favorito.alternar(undefined, mostrarAviso);
           }}
         >
           <CorazonFavorito seleccionado={favorito.esFavorito} size={horizontal ? 17 : 24} />
@@ -54,7 +57,6 @@ export function TarjetaReceta({
         )}
       </View>
       <View style={horizontal ? s.contenido : s.contenidoCuadricula}>
-        {favorito.error ? <Text accessibilityRole="alert" style={s.error}>{favorito.error}</Text> : null}
         <Text style={s.nombre} numberOfLines={2}>
           {receta.nombre}
         </Text>

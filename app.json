@@ -31,8 +31,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FCF9EE",
-          "image": "./assets/images/quePreparamos-logo-app.png",
-          "imageWidth": 160
+          "image": "./assets/images/quePreparamos-logo-splash.png",
+          "imageWidth": 184
         }
       ],
       "expo-font",

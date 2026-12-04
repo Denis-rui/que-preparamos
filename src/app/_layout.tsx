@@ -15,6 +15,7 @@ import { useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { ProtectorSalidaProvider } from "@/components/crear/protectorSalida";
+import { AvisoFavoritosProvider } from "@/components/recetas/AvisoFavoritos";
 import { clienteQuery } from "@/config/cliente-query";
 import { useComprobarReconexion } from "@/hooks/useComprobarReconexion";
 import { useNotificacionesPush } from "@/hooks/useNotificacionesPush";
@@ -47,24 +48,25 @@ export default function RootLayout() {
             <AnimatedSplashOverlay ready={fontsLoaded} />
             {fontsLoaded && (
               <ProtectorSalidaProvider>
-                <Stack
-                  // initialRouteName="(auth)"
-                  screenOptions={{ headerShown: false }}
-                >
-                  <Stack.Screen name="(auth)" />
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="recomendaciones" />
-                  <Stack.Screen name="receta/[id]" />
-                  <Stack.Screen name="mis-recetas/index" />
-                  <Stack.Screen name="mis-recetas/eliminadas" />
-                  <Stack.Screen name="mis-recetas/[id]" />
-                  <Stack.Screen name="mis-recetas/borrador/[id]" />
-                  <Stack.Screen name="mis-recetas/editar/[id]" />
-                  <Stack.Screen name="mis-solicitudes/index" />
-                  <Stack.Screen name="mis-solicitudes/[id]" />
-                </Stack>
-
-                <NotificacionesPush />
+                <AvisoFavoritosProvider>
+                  <Stack
+                    // initialRouteName="(auth)"
+                    screenOptions={{ headerShown: false }}
+                  >
+                    <Stack.Screen name="(auth)" />
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="recomendaciones" />
+                    <Stack.Screen name="receta/[id]" />
+                    <Stack.Screen name="mis-recetas/index" />
+                    <Stack.Screen name="mis-recetas/eliminadas" />
+                    <Stack.Screen name="mis-recetas/[id]" />
+                    <Stack.Screen name="mis-recetas/borrador/[id]" />
+                    <Stack.Screen name="mis-recetas/editar/[id]" />
+                    <Stack.Screen name="mis-solicitudes/index" />
+                    <Stack.Screen name="mis-solicitudes/[id]" />
+                  </Stack>
+                  <NotificacionesPush />
+                </AvisoFavoritosProvider>
               </ProtectorSalidaProvider>
             )}
           </ThemeProvider>

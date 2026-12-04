@@ -7,7 +7,6 @@ export function estiloAltoTarjeta(alto: number) {
 export const styles = StyleSheet.create({
   presionado: { opacity: 0.85 },
   guardando: { opacity: 0.5 },
-  error: { color: "#B3261E", fontSize: 11 },
   // Tamaño de los sombreritos.
   sombrerito: { width: 18, height: 18 },
   tarjeta: {

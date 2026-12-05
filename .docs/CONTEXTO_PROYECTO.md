@@ -99,7 +99,7 @@ Cada receta incluirá:
 - Tips: campo de texto opcional para consejos que el autor desee agregar. Puede quedar vacío y no será obligatorio para guardar la receta, enviarla a revisión o publicarla.
 - Opción de reproducir las instrucciones mediante audio para seguirlas mientras se cocina.
 - Valoración promedio de 1 a 5, representada con sombreritos de chef, y cantidad de valoraciones.
-- Opción para compartir el título, los ingredientes y los pasos de la receta como texto. El enlace de la receta publicada queda para una etapa posterior.
+- Opción para compartir el título, los ingredientes y los pasos de la receta como texto, junto con un enlace `quepreparamos://receta/{id}` que abre la receta en la app instalada. La ficha de Google Play y la recuperación del destino tras instalar quedan para una etapa posterior.
 
 La herramienta de audio, el modo de lectura y su disponibilidad sin conexión están pendientes de definición.
 
@@ -266,9 +266,11 @@ El autor también deberá reconocer sus borradores locales, recetas privadas en 
 
 ### 4.11. Compartir recetas y recuperar el destino después de instalar
 
-**Primera etapa:** desde el detalle del catálogo o de una copia descargada en Favoritos, se puede compartir el título, los ingredientes y los pasos como texto, seguido de «Mira más recetas en la app ¿Qué Preparamos?». Esta etapa no incluye enlaces.
+**Etapa actual (implementada sin Google Play ni cambios en el backend):** desde el detalle del catálogo o de una copia descargada en Favoritos, se comparte el título, los ingredientes y los pasos como texto, seguido de «Abre esta receta en la app ¿Qué Preparamos?:» y un enlace con el esquema propio `quepreparamos://receta/{id}`. Si la app está instalada, Android o iOS abre directamente el detalle de esa receta. Consultar una receta continúa sin exigir una cuenta.
 
-**Etapa posterior:** el usuario podrá compartir un enlace que identifique una receta publicada. El comportamiento requerido para Android es:
+Esta etapa no necesita un dominio, un servidor propio ni la ficha de Google Play. Como contrapartida, si la app no está instalada el enlace no tiene efecto, y algunas aplicaciones de mensajería pueden no reconocer como enlace un esquema propio (por ejemplo, WhatsApp en Android). Para que el enlace sea siempre pulsable y tenga un destino cuando la app no está instalada hacen falta App Links/Universal Links y un dominio HTTPS.
+
+**Etapa posterior (pendiente):** el usuario podrá compartir un enlace HTTPS que identifique una receta publicada. El comportamiento requerido para Android es:
 
 1. Si la app está instalada, al abrir el enlace se accede al detalle de esa receta.
 2. Si no está instalada, el enlace conduce a la ficha de la app en Google Play para instalarla.

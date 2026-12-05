@@ -1,4 +1,5 @@
 import type { IngredienteDetalle, RecetaDetalle } from "@/types/receta";
+import { enlaceReceta } from "@/utils/enlaces";
 
 export function formatearIngrediente({
   cantidad,
@@ -14,10 +15,11 @@ export function formatearIngrediente({
 }
 
 export function textoParaCompartirReceta({
+  id,
   nombre,
   ingredientes,
   pasos,
-}: Pick<RecetaDetalle, "nombre" | "ingredientes" | "pasos">) {
+}: Pick<RecetaDetalle, "id" | "nombre" | "ingredientes" | "pasos">) {
   const listaIngredientes = ingredientes.map(
     (ingrediente) => `• ${formatearIngrediente(ingrediente)}`,
   );
@@ -29,6 +31,6 @@ export function textoParaCompartirReceta({
     nombre,
     ["Ingredientes:", ...listaIngredientes].join("\n"),
     ["Preparación:", ...listaPasos].join("\n"),
-    "Mira más recetas en la app ¿Qué Preparamos?",
+    `Abre esta receta en la app ¿Qué Preparamos?:\n${enlaceReceta(id)}`,
   ].join("\n\n");
 }

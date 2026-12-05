@@ -94,6 +94,7 @@ const FormularioCrear = ({
             <>
               <View
                 key={claveFormulario}
+                collapsable={false}
                 pointerEvents={
                   guardando || publicacionSinConfirmar || bloqueadoBorrador
                     ? "none"

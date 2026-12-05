@@ -19,7 +19,21 @@
       },*/
       "icon": "./assets/images/quePreparamos-logo-app.png",
       "predictiveBackGestureEnabled": false,
-      "package": "com.quepreparamos.app"
+      "package": "com.quepreparamos.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "quepreparamos.duckdns.org",
+              "pathPrefix": "/receta"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
       "output": "static",

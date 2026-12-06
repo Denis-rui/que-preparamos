@@ -1,4 +1,5 @@
 import type { IngredienteDetalle, RecetaDetalle } from "@/types/receta";
+import { enlaceReceta } from "@/utils/enlaces";
 
 export function formatearIngrediente({
   cantidad,
@@ -13,22 +14,26 @@ export function formatearIngrediente({
   return notas ? `${ingrediente} (${notas})` : ingrediente;
 }
 
-export function textoParaCompartirReceta({
-  nombre,
-  ingredientes,
-  pasos,
-}: Pick<RecetaDetalle, "nombre" | "ingredientes" | "pasos">) {
-  const listaIngredientes = ingredientes.map(
-    (ingrediente) => `• ${formatearIngrediente(ingrediente)}`,
-  );
-  const listaPasos = pasos.map(
-    ({ orden, instruccion }) => `${orden}. ${instruccion}`,
-  );
+const RESUMEN_MAXIMO = 160;
 
+function resumirDescripcion(descripcion: string) {
+  const texto = descripcion.replace(/\s+/g, " ").trim();
+  if (texto.length <= RESUMEN_MAXIMO) return texto;
+
+  const corte = texto.lastIndexOf(" ", RESUMEN_MAXIMO);
+  return `${texto.slice(0, corte > 0 ? corte : RESUMEN_MAXIMO).trimEnd()}…`;
+}
+
+export function textoParaCompartirReceta({
+  id,
+  nombre,
+  descripcion,
+}: Pick<RecetaDetalle, "id" | "nombre" | "descripcion">) {
   return [
-    nombre,
-    ["Ingredientes:", ...listaIngredientes].join("\n"),
-    ["Preparación:", ...listaPasos].join("\n"),
-    "Mira más recetas en la app ¿Qué Preparamos?",
-  ].join("\n\n");
+    nombre.trim(),
+    resumirDescripcion(descripcion),
+    `Ingresa a la app ¿Qué Preparamos? para ver la receta completa:\n${enlaceReceta(id)}`,
+  ]
+    .filter((parte) => parte !== "")
+    .join("\n\n");
 }

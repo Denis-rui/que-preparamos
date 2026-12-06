@@ -1,3 +1,4 @@
+import { styles as estadoStyles } from "@/styles/estado-detalle-receta.styles";
 import { styles } from "@/styles/receta.styles";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -11,6 +12,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { InvitarInicioSesion } from "@/components/auth/InvitarInicioSesion";
 import { BotonLecturaReceta } from "@/components/recetas/BotonLecturaReceta";
@@ -21,11 +23,13 @@ import {
   DatosReceta,
 } from "@/components/recetas/InformacionReceta";
 import ModalValoracion from "@/components/recetas/ModalValoracion";
+import { AppButton } from "@/components/ui/appButton";
 import { BotonVolver } from "@/components/ui/botonVolver";
 import { useConexion } from "@/hooks/useConexion";
 import { useFavoritoLocal } from "@/hooks/useFavoritoLocal";
 import { useMiValoracion } from "@/hooks/useMiValoracion";
 import { useRecetaDetalle } from "@/hooks/useRecetaDetalle";
+import { useReintentoConexion } from "@/hooks/useReintentoConexion";
 import { useValorarReceta } from "@/hooks/useValorarReceta";
 import { obtenerToken } from "@/storage/token";
 import { textoParaCompartirReceta } from "@/utils/textoReceta";
@@ -34,10 +38,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function DetalleReceta() {
   const { id, local } = useLocalSearchParams<{ id: string; local?: string }>();
-  const { receta, loading, error } = useRecetaDetalle(id, local === "1");
+  const { receta, loading, error, enEspera, actualizando, actualizar } =
+    useRecetaDetalle(id, local === "1");
   const favorito = useFavoritoLocal(id);
   const { sinConexion } = useConexion();
-  const [avisoFavorito, setAvisoFavorito] = useState<{ id: string; texto: string } | null>(null);
+  const reintento = useReintentoConexion(sinConexion);
+  const [avisoFavorito, setAvisoFavorito] = useState<{
+    id: string;
+    texto: string;
+  } | null>(null);
   const inicioFavorito = useRef({ id: "", instante: 0 });
   const textoFavorito = favorito.esFavorito
     ? "Añadiendo a favoritos…"
@@ -54,7 +63,10 @@ export default function DetalleReceta() {
       return;
     }
     // Ambos mensajes duran al menos un segundo, sin frenar el guardado.
-    const restante = Math.max(0, 1000 - (Date.now() - inicioFavorito.current.instante));
+    const restante = Math.max(
+      0,
+      1000 - (Date.now() - inicioFavorito.current.instante),
+    );
     const temporizador = setTimeout(() => setAvisoFavorito(null), restante);
     return () => clearTimeout(temporizador);
   }, [favorito.ocupado, favorito.error, id, textoFavorito]);
@@ -97,7 +109,7 @@ export default function DetalleReceta() {
     }
   };
 
-  if (loading) {
+  if (loading && !receta) {
     return (
       <SafeAreaView style={styles.estadoContenedor}>
         <ActivityIndicator size="large" color="#FF4F0A" />
@@ -105,27 +117,80 @@ export default function DetalleReceta() {
     );
   }
 
-  if (error || !receta) {
-    const mensaje =
-      error ??
-      (sinConexion
-        ? "No pudimos comunicarnos con el servidor. Revisa tu conexión."
-        : "No se pudo cargar la receta.");
+  if (!receta) {
+    const esCopia = local === "1";
+    const titulo = esCopia
+      ? "No pudimos abrir la copia guardada"
+      : sinConexion
+        ? "Estás sin conexión"
+        : enEspera
+          ? "Esperando conexión"
+          : "No pudimos cargar la receta";
+    const mensaje = esCopia
+      ? (error ?? "Esta receta no está descargada en este dispositivo.")
+      : sinConexion || enEspera
+        ? "Necesitas internet para cargar el detalle de esta receta. Puedes reintentar cuando recuperes la conexión."
+        : (error ?? "Vuelve a intentarlo en un momento.");
 
     return (
-      <SafeAreaView style={styles.estadoContenedorError}>
-        <MaterialCommunityIcons
-          name="alert-circle-outline"
-          size={40}
-          color="#9C8B7A"
-        />
-        <Text style={styles.estadoTexto}>{mensaje}</Text>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.estadoBotonVolver}
-        >
-          <Text style={styles.estadoBotonVolverTexto}>Volver</Text>
-        </Pressable>
+      <SafeAreaView style={estadoStyles.pantalla}>
+        <ScrollView contentContainerStyle={estadoStyles.contenido}>
+          <View style={estadoStyles.tarjeta}>
+            <View style={estadoStyles.icono}>
+              <Svg
+                width={34}
+                height={34}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#88602B"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                accessible={false}
+              >
+                {/* El aviso sin conexion no necesita descargar una fuente. */}
+                {!esCopia && (sinConexion || enEspera) ? (
+                  <>
+                    <Path d="M3 3l18 18M6.5 6.5A6 6 0 0 0 6 9a4.5 4.5 0 0 0 0 9h12M10 3.3A6 6 0 0 1 18 9a4.5 4.5 0 0 1 3 7.8" />
+                  </>
+                ) : (
+                  <>
+                    <Circle cx={12} cy={12} r={9} />
+                    <Path d="M12 11v6M12 7h.01" />
+                  </>
+                )}
+              </Svg>
+            </View>
+            <Text style={estadoStyles.titulo} accessibilityRole="header">
+              {titulo}
+            </Text>
+            <Text style={estadoStyles.mensaje} accessibilityLiveRegion="polite">
+              {esCopia ? mensaje : (reintento.aviso ?? mensaje)}
+            </Text>
+            <View style={estadoStyles.acciones}>
+              <AppButton
+                label="Reintentar"
+                onPress={async () => {
+                  if (actualizando || reintento.comprobando) return;
+                  if (esCopia || (await reintento.comprobar())) actualizar();
+                }}
+                loading={actualizando || reintento.comprobando}
+                loadingLabel={
+                  reintento.comprobando
+                    ? "Comprobando conexión…"
+                    : "Reintentando…"
+                }
+              />
+              <AppButton
+                label="Volver"
+                variant="secundario"
+                onPress={() =>
+                  router.canGoBack() ? router.back() : router.replace("/(tabs)")
+                }
+              />
+            </View>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }

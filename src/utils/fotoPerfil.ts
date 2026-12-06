@@ -16,7 +16,7 @@ export function validarFotoPerfil(
 ): string | undefined {
   const tamano = foto.file?.size ?? foto.fileSize;
   if (tamano !== undefined && tamano > TAMANO_MAXIMO) {
-    throw new Error("La foto debe pesar como máximo 2 MiB.");
+    throw new Error("La foto debe pesar como máximo 10 MB.");
   }
 
   const extension = (foto.fileName ?? foto.uri.split("?")[0])

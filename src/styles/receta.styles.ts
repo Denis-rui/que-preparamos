@@ -141,6 +141,27 @@ export const styles = StyleSheet.create({
     marginBottom: 16,
     color: "#552414",
   },
+  resumenIngredientes: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginBottom: 16,
+  },
+  resumenIngredientesCompleto: {
+    backgroundColor: "#EEF7E8",
+  },
+  resumenIngredientesParcial: {
+    backgroundColor: "#FFF1EA",
+  },
+  resumenIngredientesTexto: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#552414",
+  },
   pasoTexto: {
     flex: 1,
     fontSize: 13,
@@ -189,6 +210,13 @@ export const styles = StyleSheet.create({
     fontSize: 13,
     color: "#756B64",
     lineHeight: 14,
+  },
+  ingredienteTextoFaltante: {
+    color: "#A8431F",
+    fontWeight: "600",
+  },
+  ingredienteIcono: {
+    marginTop: 1,
   },
 
   preparacionCard: {

@@ -28,12 +28,24 @@ import { useMiValoracion } from "@/hooks/useMiValoracion";
 import { useRecetaDetalle } from "@/hooks/useRecetaDetalle";
 import { useValorarReceta } from "@/hooks/useValorarReceta";
 import { obtenerToken } from "@/storage/token";
+import { parsearIdsIngredientes } from "@/utils/ingredientesSeleccionados";
 import { textoParaCompartirReceta } from "@/utils/textoReceta";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export default function DetalleReceta() {
-  const { id, local } = useLocalSearchParams<{ id: string; local?: string }>();
+  const { id, local, ingredientes } = useLocalSearchParams<{
+    id: string;
+    local?: string;
+    ingredientes?: string | string[];
+  }>();
+  const idsSeleccionados = parsearIdsIngredientes(ingredientes);
+  const seleccion =
+    idsSeleccionados.length > 0 ? new Set(idsSeleccionados) : undefined;
+  const volverA =
+    idsSeleccionados.length > 0
+      ? `/receta/${id}?ingredientes=${idsSeleccionados.join(",")}`
+      : `/receta/${id}`;
   const { receta, loading, error } = useRecetaDetalle(id, local === "1");
   const favorito = useFavoritoLocal(id);
   const { sinConexion } = useConexion();
@@ -264,6 +276,7 @@ export default function DetalleReceta() {
         {/* Ingredientes, pasos y consejos. */}
         <ContenidoReceta
           receta={receta}
+          ingredientesSeleccionados={seleccion}
           accionPreparacion={<BotonLecturaReceta pasos={receta.pasos} />}
         />
       </ScrollView>
@@ -287,7 +300,7 @@ export default function DetalleReceta() {
       <InvitarInicioSesion
         visible={invitacionVisible}
         onClose={() => setInvitacionVisible(false)}
-        volverA={`/receta/${id}`}
+        volverA={volverA}
       />
     </SafeAreaView>
   );

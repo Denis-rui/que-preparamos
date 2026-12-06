@@ -8,24 +8,92 @@ import { Text, View } from "react-native";
 export function ContenidoReceta({
   receta,
   accionPreparacion,
+  ingredientesSeleccionados,
 }: {
   receta: Pick<RecetaDetalle, "ingredientes" | "pasos" | "tips">;
   accionPreparacion?: ReactNode;
+  ingredientesSeleccionados?: ReadonlySet<number>;
 }) {
+  // Solo comparamos cuando la pantalla anterior envió ingredientes.
+  const seleccion =
+    ingredientesSeleccionados && ingredientesSeleccionados.size > 0
+      ? ingredientesSeleccionados
+      : null;
+  const faltantes = seleccion
+    ? (receta.ingredientes ?? []).filter(
+        (ing) => !seleccion.has(ing.ingrediente_id),
+      )
+    : [];
+
   // Ambos detalles presentan estos tres campos con los mismos estilos.
   return (
     <>
       <View style={styles.ingredientesCard}>
         <Text style={styles.ingredientesTitulo}>Ingredientes</Text>
+
+        {seleccion ? (
+          <View
+            style={[
+              styles.resumenIngredientes,
+              faltantes.length === 0
+                ? styles.resumenIngredientesCompleto
+                : styles.resumenIngredientesParcial,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={
+                faltantes.length === 0
+                  ? "check-circle"
+                  : "alert-circle-outline"
+              }
+              size={18}
+              color={faltantes.length === 0 ? "#2E7D32" : "#F26A2E"}
+            />
+            <Text style={styles.resumenIngredientesTexto}>
+              {faltantes.length === 0
+                ? "¡Tienes todos los ingredientes!"
+                : faltantes.length === 1
+                  ? "Te falta 1 ingrediente"
+                  : `Te faltan ${faltantes.length} ingredientes`}
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.ingredientesGrid}>
-          {receta.ingredientes?.map((ing) => (
-            <View key={ing.ingrediente_id} style={styles.ingredienteItem}>
-              <View style={styles.ingredienteBullet} />
-              <Text style={styles.ingredienteTexto}>
-                {formatearIngrediente(ing)}
-              </Text>
-            </View>
-          ))}
+          {receta.ingredientes?.map((ing) => {
+            const falta = seleccion
+              ? !seleccion.has(ing.ingrediente_id)
+              : false;
+            return (
+              <View
+                key={ing.ingrediente_id}
+                style={styles.ingredienteItem}
+                accessible
+                accessibilityLabel={`${formatearIngrediente(ing)}${
+                  seleccion ? (falta ? ". Te falta" : ". Lo tienes") : ""
+                }`}
+              >
+                {seleccion ? (
+                  <MaterialCommunityIcons
+                    name={falta ? "alert-circle" : "check-circle"}
+                    size={16}
+                    color={falta ? "#F26A2E" : "#80B94B"}
+                    style={styles.ingredienteIcono}
+                  />
+                ) : (
+                  <View style={styles.ingredienteBullet} />
+                )}
+                <Text
+                  style={[
+                    styles.ingredienteTexto,
+                    falta && styles.ingredienteTextoFaltante,
+                  ]}
+                >
+                  {formatearIngrediente(ing)}
+                </Text>
+              </View>
+            );
+          })}
         </View>
       </View>
 

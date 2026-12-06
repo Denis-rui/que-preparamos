@@ -2,6 +2,7 @@ import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { useRecomendaciones } from "@/hooks/useRecomendaciones";
 import { styles } from "@/styles/recomendaciones.styles";
 import type { RecetaRecomendada } from "@/types/receta";
+import { parsearIdsIngredientes } from "@/utils/ingredientesSeleccionados";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -15,17 +16,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// leer lo que llega desde "Mis ingredientes".
-// La pantalla anterior manda texto: ingredientes="1,2,3". Aquí vuelve a números.
-function parsearIds(valor: string | string[] | undefined): number[] {
-  const texto = Array.isArray(valor) ? valor.join(",") : (valor ?? "");
-  const ids = texto
-    .split(",")
-    .map((parte) => Number(parte.trim()))
-    .filter((n) => Number.isInteger(n) && n > 0);
-  return [...new Set(ids)].slice(0, 50);
-}
-
 function parsearCategoria(valor: string | string[] | undefined): number | null {
   const texto = Array.isArray(valor) ? valor[0] : valor;
   const id = Number(texto);
@@ -33,7 +23,13 @@ function parsearCategoria(valor: string | string[] | undefined): number | null {
 }
 
 // cómo se ve una receta (foto, datos e ingredientes que sí tienes).
-function TarjetaRecomendacion({ item }: { item: RecetaRecomendada }) {
+function TarjetaRecomendacion({
+  item,
+  ingredientesSeleccionados,
+}: {
+  item: RecetaRecomendada;
+  ingredientesSeleccionados: number[];
+}) {
   const faltantes =
     item.cantidad_faltantes ?? item.ingredientes_faltantes?.length ?? 0;
   const disponibles = item.ingredientes_disponibles ?? [];
@@ -111,7 +107,15 @@ function TarjetaRecomendacion({ item }: { item: RecetaRecomendada }) {
           styles.invitacion,
           pressed && styles.invitacionPresionada,
         ]}
-        onPress={() => router.push(`/receta/${item.id}`)}
+        onPress={() =>
+          router.push({
+            pathname: "/receta/[id]",
+            params: {
+              id: String(item.id),
+              ingredientes: ingredientesSeleccionados.join(","),
+            },
+          })
+        }
         accessibilityRole="button"
         accessibilityLabel={`Ver la receta completa de ${item.nombre}`}
       >
@@ -179,7 +183,7 @@ export default function Recomendaciones() {
     ingredientes?: string | string[];
     categoriaId?: string | string[];
   }>();
-  const ids = parsearIds(params.ingredientes);
+  const ids = parsearIdsIngredientes(params.ingredientes);
   const categoriaId = parsearCategoria(params.categoriaId);
   const {
     recetas,
@@ -251,7 +255,9 @@ export default function Recomendaciones() {
       <FlatList
         data={mostrarLista ? recetas : []}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <TarjetaRecomendacion item={item} />}
+        renderItem={({ item }) => (
+          <TarjetaRecomendacion item={item} ingredientesSeleccionados={ids} />
+        )}
         ListHeaderComponent={
           <>
             <View style={styles.tituloFila}>

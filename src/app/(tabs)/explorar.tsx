@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 
 import { FotoReceta } from "@/components/recetas/FotoReceta";
 import { TarjetaReceta } from "@/components/recetas/TarjetaReceta";
+import { useConexion } from "@/hooks/useConexion";
 import { useRecetas } from "@/hooks/useRecetas";
+import { useReintentoConexion } from "@/hooks/useReintentoConexion";
 import { styles } from "@/styles/explorar.styles";
 import { Image } from "expo-image";
 
@@ -71,16 +73,34 @@ export default function Explorar() {
     return () => clearTimeout(temporizador);
   }, [termino]);
 
-  const { recetas, loading, actualizando, enEspera, error, actualizar } =
-    useRecetas({
-      buscar: busqueda || undefined,
-      categoriaId,
-      subcategoriaId,
-    });
+  const { sinConexion } = useConexion();
+  const reintento = useReintentoConexion(sinConexion);
+  const {
+    recetas,
+    loading,
+    actualizando,
+    enEspera,
+    error,
+    actualizar,
+    cargandoMas,
+    hayMas,
+    cargarMas,
+    errorCargaMas,
+  } = useRecetas({
+    buscar: busqueda || undefined,
+    categoriaId,
+    subcategoriaId,
+  });
   const esperandoTexto = termino !== busqueda;
   const resultados = esperandoTexto ? [] : recetas;
   const errorVisible = esperandoTexto ? null : error;
   const buscando = esperandoTexto || loading;
+
+  async function actualizarLista() {
+    if (esperandoTexto || actualizando || cargandoMas || reintento.comprobando)
+      return;
+    if (await reintento.comprobar()) void actualizar();
+  }
 
   const [altoLista, setAltoLista] = useState(0);
   const altoTarjeta = Math.max(130, (altoLista - 28) / 3);
@@ -231,6 +251,7 @@ export default function Explorar() {
         onLayout={(event) => setAltoLista(event.nativeEvent.layout.height)}
       >
         <FlatList
+          key={JSON.stringify([busqueda, categoriaId, subcategoriaId])}
           style={styles.scroll}
           data={resultados}
           keyExtractor={(receta) => String(receta.id)}
@@ -238,29 +259,40 @@ export default function Explorar() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          refreshing={(!loading && actualizando) || reintento.comprobando}
+          onRefresh={actualizarLista}
+          onEndReachedThreshold={0.5}
+          onEndReached={() => {
+            if (!esperandoTexto && !sinConexion && !reintento.comprobando)
+              void cargarMas();
+          }}
           ItemSeparatorComponent={() => <View style={styles.separador} />}
           ListHeaderComponent={
             resultados.length > 0 &&
-            (actualizando || errorVisible || enEspera) ? (
+            (actualizando || errorVisible || enEspera || reintento.aviso) ? (
               <View style={styles.estadoActualizacion}>
                 {actualizando && <ActivityIndicator color="#FF5008" />}
                 <Text
                   style={[styles.mensaje, errorVisible && styles.error]}
                   accessibilityLiveRegion="polite"
                 >
-                  {enEspera
-                    ? "Sin conexión. Mostramos los resultados guardados."
-                    : (errorVisible ?? "Actualizando recetas...")}
+                  {reintento.aviso ??
+                    (enEspera
+                      ? "Sin conexión. Mostramos los resultados guardados."
+                      : (errorVisible ?? "Actualizando recetas..."))}
                 </Text>
                 {errorVisible && !enEspera && (
                   <Pressable
                     accessibilityRole="button"
-                    onPress={() => {
-                      void actualizar();
-                    }}
+                    onPress={actualizarLista}
+                    disabled={actualizando || reintento.comprobando}
                     style={styles.botonReintentar}
                   >
-                    <Text style={styles.textoReintentar}>Reintentar</Text>
+                    <Text style={styles.textoReintentar}>
+                      {reintento.comprobando
+                        ? "Comprobando conexión…"
+                        : "Reintentar"}
+                    </Text>
                   </Pressable>
                 )}
               </View>
@@ -273,6 +305,43 @@ export default function Explorar() {
               alto={altoTarjeta}
             />
           )}
+          ListFooterComponent={
+            resultados.length > 0 ? (
+              <View style={styles.estado}>
+                {cargandoMas && <ActivityIndicator color="#FF5008" />}
+                <Text style={styles.mensaje} accessibilityLiveRegion="polite">
+                  {cargandoMas
+                    ? "Cargando más recetas…"
+                    : hayMas && sinConexion
+                      ? "Conéctate a internet para cargar más recetas."
+                      : errorCargaMas
+                        ? "No pudimos cargar más recetas. Las anteriores siguen disponibles."
+                        : !hayMas
+                          ? "Ya viste todas las recetas de estos resultados."
+                          : "Desliza para ver más recetas."}
+                </Text>
+                {hayMas && !cargandoMas && !sinConexion && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      errorCargaMas
+                        ? "Reintentar cargar más recetas"
+                        : "Cargar más recetas"
+                    }
+                    disabled={actualizando || reintento.comprobando || enEspera}
+                    onPress={() => {
+                      void cargarMas(true);
+                    }}
+                    style={styles.botonReintentar}
+                  >
+                    <Text style={styles.textoReintentar}>
+                      {errorCargaMas ? "Reintentar" : "Cargar más"}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            ) : undefined
+          }
           ListEmptyComponent={
             <View style={styles.estado}>
               {buscando && !enEspera && (
@@ -282,28 +351,32 @@ export default function Explorar() {
                 style={[styles.mensaje, errorVisible && styles.error]}
                 accessibilityLiveRegion="polite"
               >
-                {enEspera
-                  ? "Sin conexión. Conéctate para consultar las recetas."
-                  : buscando
-                    ? termino
-                      ? "Buscando recetas..."
-                      : "Cargando recetas..."
-                    : (errorVisible ??
-                      (busqueda
-                        ? "No se encontraron recetas para esta búsqueda."
-                        : categoriaId
-                          ? "No hay recetas para estos filtros."
-                          : "Todavía no hay recetas para explorar."))}
+                {reintento.aviso ??
+                  (enEspera
+                    ? "Sin conexión. Conéctate para consultar las recetas."
+                    : buscando
+                      ? termino
+                        ? "Buscando recetas..."
+                        : "Cargando recetas..."
+                      : (errorVisible ??
+                        (busqueda
+                          ? "No se encontraron recetas para esta búsqueda."
+                          : categoriaId
+                            ? "No hay recetas para estos filtros."
+                            : "Todavía no hay recetas para explorar.")))}
               </Text>
               {errorVisible && !enEspera && !buscando && (
                 <Pressable
                   accessibilityRole="button"
-                  onPress={() => {
-                    void actualizar();
-                  }}
+                  onPress={actualizarLista}
+                  disabled={actualizando || reintento.comprobando}
                   style={styles.botonReintentar}
                 >
-                  <Text style={styles.textoReintentar}>Reintentar</Text>
+                  <Text style={styles.textoReintentar}>
+                    {reintento.comprobando
+                      ? "Comprobando conexión…"
+                      : "Reintentar"}
+                  </Text>
                 </Pressable>
               )}
             </View>

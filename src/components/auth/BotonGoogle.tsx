@@ -1,11 +1,7 @@
+import { styles as s } from "@/styles/boton-google.styles";
 import { googleDisponible } from "@/utils/googleAuth";
-import { lazy, Suspense } from "react";
-import { ActivityIndicator, View } from "react-native";
-
-const BotonNativo = lazy(async () => {
-  const { GoogleSignInButton } = await import("react-native-nitro-google-signin");
-  return { default: GoogleSignInButton };
-});
+import { Image } from "expo-image";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
 type Props = {
   onPress: () => void;
@@ -16,19 +12,40 @@ type Props = {
 export function BotonGoogle({ onPress, deshabilitado, cargando }: Props) {
   if (!googleDisponible) return null;
 
+  const bloqueado = deshabilitado || cargando;
+
   return (
-    <View style={{ alignItems: "center", minHeight: 48, marginTop: 12 }}>
-      <Suspense fallback={<ActivityIndicator />}>
-        <BotonNativo
-          size="wide"
-          colorScheme="light"
-          signInBehavior="none"
-          onPress={onPress}
-          disabled={deshabilitado}
-          loading={cargando}
-          accessibilityLabel="Continuar con Google"
-        />
-      </Suspense>
+    <View style={s.contenedor}>
+      <Pressable
+        onPress={onPress}
+        disabled={bloqueado}
+        accessibilityRole="button"
+        accessibilityLabel="Continuar con Google"
+        accessibilityState={{
+          disabled: bloqueado,
+          busy: cargando,
+        }}
+        style={({ pressed }) => [
+          s.boton,
+          pressed && s.presionado,
+          bloqueado && s.deshabilitado,
+        ]}
+      >
+        {cargando ? (
+          <ActivityIndicator size="small" color="#1F1F1F" />
+        ) : (
+          <Image
+            source={require("../../../assets/images/g-logo.png")}
+            style={s.logo}
+            contentFit="contain"
+            accessible={false}
+          />
+        )}
+
+        <Text style={s.texto}>
+          {cargando ? "Iniciando sesión…" : "Continuar con Google"}
+        </Text>
+      </Pressable>
     </View>
   );
 }

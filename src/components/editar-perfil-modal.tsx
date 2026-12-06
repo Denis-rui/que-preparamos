@@ -1,7 +1,8 @@
 ﻿import { styles } from "@/styles/editar-perfil.styles";
-import { obtenerMensajeError } from "@/utils/mensajeError";
 import type { EditableProfile, FotoPerfil } from "@/types/perfil";
 import { validarFotoPerfil } from "@/utils/fotoPerfil";
+import { obtenerMensajeError } from "@/utils/mensajeError";
+import { isAxiosError } from "axios";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useRef, useState, type ComponentRef } from "react";
@@ -17,7 +18,6 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { isAxiosError } from "axios";
 
 export type { EditableProfile } from "@/types/perfil";
 type Props = {
@@ -49,7 +49,9 @@ export default function EditarPerfilModal({
   const [email, setEmail] = useState(profile.email);
   const [photoUri, setPhotoUri] = useState(profile.photoUri);
   // Guardamos el archivo aparte de la URI que se usa para mostrar la vista previa.
-  const [fotoSeleccionada, setFotoSeleccionada] = useState<FotoPerfil | null>(null);
+  const [fotoSeleccionada, setFotoSeleccionada] = useState<FotoPerfil | null>(
+    null,
+  );
   const [currentPassword, setCurrentPassword] = useState("");
   const [error, setError] = useState("");
   const [picking, setPicking] = useState(false);
@@ -102,7 +104,9 @@ export default function EditarPerfilModal({
         const permiso = await ImagePicker.requestCameraPermissionsAsync();
 
         if (!permiso.granted) {
-          setError("Necesitas permitir el acceso a la cámara para tomar una foto.");
+          setError(
+            "Necesitas permitir el acceso a la cámara para tomar una foto.",
+          );
           return;
         }
       }
@@ -120,12 +124,16 @@ export default function EditarPerfilModal({
       if (!result.canceled && result.assets[0]) {
         const imagen = result.assets[0];
 
-        // El backend admite JPG, PNG o WEBP de hasta 2048 KiB.
+        // El backend admite JPG, PNG o WEBP de hasta 10 MB.
         // Si faltan metadatos, la validación definitiva corresponde al servidor.
         try {
           validarFotoPerfil(imagen);
         } catch (error) {
-          setError(error instanceof Error ? error.message : "No pudimos validar la foto.");
+          setError(
+            error instanceof Error
+              ? error.message
+              : "No pudimos validar la foto.",
+          );
           return;
         }
 
@@ -192,7 +200,8 @@ export default function EditarPerfilModal({
       setError(
         error instanceof Error && !isAxiosError(error)
           ? error.message
-          : obtenerMensajeError(error) ?? "No pudimos guardar los cambios. Inténtalo nuevamente.",
+          : (obtenerMensajeError(error) ??
+              "No pudimos guardar los cambios. Inténtalo nuevamente."),
       );
     } finally {
       enviando.current = false;
@@ -271,7 +280,10 @@ export default function EditarPerfilModal({
                           ? {
                               uri: photoUri,
                               // Nunca enviamos el token a la URI local de una foto nueva.
-                              headers: photoUri === profile.photoUri ? fotoHeaders : undefined,
+                              headers:
+                                photoUri === profile.photoUri
+                                  ? fotoHeaders
+                                  : undefined,
                             }
                           : require("../assets/SVG/iconos/avatar_grande.svg")
                       }
@@ -279,9 +291,11 @@ export default function EditarPerfilModal({
                       contentFit={photoUri ? "cover" : "contain"}
                       cachePolicy="none"
                       onError={() => {
-                        setError(fotoSeleccionada
-                          ? "No pudimos mostrar la foto seleccionada. Prueba con otra imagen."
-                          : "No pudimos descargar tu foto del servidor.");
+                        setError(
+                          fotoSeleccionada
+                            ? "No pudimos mostrar la foto seleccionada. Prueba con otra imagen."
+                            : "No pudimos descargar tu foto del servidor.",
+                        );
                       }}
                     />
                   </View>
@@ -338,7 +352,11 @@ export default function EditarPerfilModal({
                 </View>
               </View>
               <View style={styles.field}>
-                <Text style={styles.label}>{puedeEditarCorreo ? "Correo electrónico" : "Correo de tu cuenta de Google"}</Text>
+                <Text style={styles.label}>
+                  {puedeEditarCorreo
+                    ? "Correo electrónico"
+                    : "Correo de tu cuenta de Google"}
+                </Text>
                 <View style={styles.inputRow}>
                   <Image
                     source={require("../assets/SVG/iconos/correo_oscuro.svg")}

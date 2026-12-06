@@ -1,101 +1,104 @@
 import { CategoriasInicio } from "@/components/categoriasInicio";
 import { LogoQuePreparamos } from "@/components/LogoQuePreparamos";
 import { RecetasAleatorias } from "@/components/RecetasAleatorias";
-
 import { useCategorias } from "@/hooks/useCategorias";
 import { useConexion } from "@/hooks/useConexion";
+import { useRecetasResumen } from "@/hooks/useRecetasResumen";
+import { styles as s } from "@/styles/inicio.styles";
+import { obtenerAvisoInicio } from "@/utils/avisoInicio";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function HomeScreen() {
   const { sinConexion } = useConexion();
-  const {
-    categorias,
-    loading,
-    enEspera,
-    vacio,
-    error,
-    errorActualizacion,
-    actualizando,
-    actualizar,
-  } = useCategorias();
+  const categorias = useCategorias();
+  const recetas = useRecetasResumen();
+  const actualizando = categorias.actualizando || recetas.actualizando;
+  const ocupado = categorias.loading || recetas.loading || actualizando;
+  const aviso = obtenerAvisoInicio(
+    sinConexion,
+    [categorias.errorOriginal, recetas.errorOriginal],
+    categorias.categorias.length > 0 || recetas.recetas.length > 0,
+  );
 
-  const explorarCategorias = (CategoriasId: number) => {
-    router.navigate({
-      pathname: "/(tabs)/explorar",
-      params: { categoriaId: CategoriasId.toString() },
-    });
-  };
+  function actualizarInicio() {
+    if (ocupado) return;
+    // Ambas consultas conservan lo que ya cargaron si falla la actualización.
+    void Promise.all([categorias.actualizar(), recetas.actualizar()]);
+  }
 
-  const aviso = sinConexion
-    ? "No pudimos comunicarnos con el servidor. Revisa tu conexión."
-    : error ?? errorActualizacion;
-
-  const cabeceraCategorias = (
+  const cabecera = (
     <View>
       <LogoQuePreparamos />
-      {loading && (
-        <ActivityIndicator
-          size="large"
-          color="#3E2723"
-          style={{ marginTop: 30 }}
-        />
+      {categorias.loading && (
+        <ActivityIndicator size="large" color="#3E2723" style={s.carga} />
       )}
-      {categorias.length > 0 && (
+      {categorias.categorias.length > 0 && (
         <CategoriasInicio
-          categorias={categorias}
-          seleccionarCategoria={explorarCategorias}
+          categorias={categorias.categorias}
+          seleccionarCategoria={(categoriaId) =>
+            router.navigate({
+              pathname: "/(tabs)/explorar",
+              params: { categoriaId: categoriaId.toString() },
+            })
+          }
         />
       )}
       {aviso && (
-        <View>
-          <Text style={styles.errorText} accessibilityLiveRegion="polite">
-            {aviso}
-          </Text>
-          <TouchableOpacity
+        <View style={s.aviso}>
+          <View style={s.filaAviso}>
+            <Ionicons
+              name={
+                sinConexion
+                  ? "cloud-offline-outline"
+                  : "information-circle-outline"
+              }
+              size={23}
+              color="#88602B"
+              accessible={false}
+            />
+            <View style={s.textosAviso} accessibilityLiveRegion="polite">
+              <Text style={s.tituloAviso}>{aviso.titulo}</Text>
+              <Text style={s.mensajeAviso}>{aviso.mensaje}</Text>
+            </View>
+          </View>
+          <Pressable
             accessibilityRole="button"
-            disabled={loading || actualizando}
-            onPress={() => {
-              actualizar();
-            }}
+            accessibilityLabel="Reintentar cargar categorías y recetas"
+            accessibilityState={{ disabled: ocupado, busy: ocupado }}
+            disabled={ocupado}
+            onPress={actualizarInicio}
+            style={({ pressed }) => [
+              s.reintentar,
+              pressed && s.presionado,
+              ocupado && s.deshabilitado,
+            ]}
           >
-            <Text style={styles.accion}>Reintentar</Text>
-          </TouchableOpacity>
+            {ocupado && <ActivityIndicator size="small" color="#B63C00" />}
+            <Text style={s.textoReintentar}>
+              {ocupado ? "Actualizando…" : "Reintentar"}
+            </Text>
+          </Pressable>
         </View>
       )}
-      {vacio && !loading && !enEspera && !error && (
-        <Text style={styles.errorText}>No hay categorías disponibles</Text>
-      )}
+      {categorias.vacio &&
+        !categorias.loading &&
+        !categorias.enEspera &&
+        !aviso && <Text style={s.vacio}>No hay categorías disponibles.</Text>}
     </View>
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
-      <RecetasAleatorias ComponenteCabecera={cabeceraCategorias} avisoSinConexionVisible={sinConexion} />
+    <SafeAreaView style={s.container} edges={["top", "left", "right"]}>
+      <RecetasAleatorias
+        ComponenteCabecera={cabecera}
+        consulta={recetas}
+        actualizando={actualizando}
+        onActualizar={actualizarInicio}
+        avisoVisible={aviso !== null}
+      />
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1, // Para que la vista ocupe toda la pantalla
-    backgroundColor: "#FFFCF2",
-  },
-  errorText: {
-    color: "red",
-    textAlign: "center",
-    marginTop: 20,
-  },
-  accion: {
-    color: "#4CAF50",
-    textAlign: "center",
-    marginVertical: 12,
-  },
-});

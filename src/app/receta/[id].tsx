@@ -133,7 +133,9 @@ export default function DetalleReceta() {
         />
         <Text style={styles.estadoTexto}>{mensaje}</Text>
         <Pressable
-          onPress={() => router.back()}
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace("/(tabs)")
+          }
           style={styles.estadoBotonVolver}
         >
           <Text style={styles.estadoBotonVolverTexto}>Volver</Text>
@@ -161,7 +163,7 @@ export default function DetalleReceta() {
       edges={["top", "left", "right", "bottom"]}
     >
       <View style={styles.header}>
-        <BotonVolver variante="blanco" />
+        <BotonVolver variante="blanco" rutaAlternativa="/(tabs)" />
 
         <View style={styles.logoContenedor}>
           <Image

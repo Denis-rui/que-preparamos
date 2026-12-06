@@ -99,7 +99,7 @@ Cada receta incluirá:
 - Tips: campo de texto opcional para consejos que el autor desee agregar. Puede quedar vacío y no será obligatorio para guardar la receta, enviarla a revisión o publicarla.
 - Opción de reproducir las instrucciones mediante audio para seguirlas mientras se cocina.
 - Valoración promedio de 1 a 5, representada con sombreritos de chef, y cantidad de valoraciones.
-- Opción para compartir el título, los ingredientes y los pasos de la receta como texto. El enlace de la receta publicada queda para una etapa posterior.
+- Opción para compartir el título, un resumen breve de la receta y una invitación a abrir la app, junto con un enlace HTTPS `https://quepreparamos.duckdns.org/receta/{id}` que redirige a la receta en la app instalada. La ficha de Google Play y la recuperación del destino tras instalar quedan para una etapa posterior.
 
 La herramienta de audio, el modo de lectura y su disponibilidad sin conexión están pendientes de definición.
 
@@ -266,9 +266,11 @@ El autor también deberá reconocer sus borradores locales, recetas privadas en 
 
 ### 4.11. Compartir recetas y recuperar el destino después de instalar
 
-**Primera etapa:** desde el detalle del catálogo o de una copia descargada en Favoritos, se puede compartir el título, los ingredientes y los pasos como texto, seguido de «Mira más recetas en la app ¿Qué Preparamos?». Esta etapa no incluye enlaces.
+**Etapa actual (implementada sin Google Play):** desde el detalle del catálogo o de una copia descargada en Favoritos, se comparte el título, un resumen breve de la descripción y la invitación «Ingresa a la app ¿Qué Preparamos? para ver la receta completa:», seguida de un enlace HTTPS `https://quepreparamos.duckdns.org/receta/{id}`. No se envían los ingredientes ni los pasos. El backend redirige ese enlace al esquema propio `quepreparamos://receta/{id}` para las recetas publicadas. También expone `/.well-known/assetlinks.json` para que Android verifique el dominio como App Link y abra la app directamente cuando está instalada. Consultar una receta continúa sin exigir una cuenta.
 
-**Etapa posterior:** el usuario podrá compartir un enlace que identifique una receta publicada. El comportamiento requerido para Android es:
+El enlace HTTPS es pulsable en cualquier aplicación de mensajería y redirige a la app. La ficha de Google Play y la recuperación del destino tras instalar siguen pendientes, así que si la app no está instalada el enlace no tiene un destino útil: el usuario debe instalarla por su cuenta.
+
+**Etapa posterior (pendiente):** completar el recorrido cuando la app no está instalada, con la ficha de Google Play y la recuperación del destino. El comportamiento requerido para Android es:
 
 1. Si la app está instalada, al abrir el enlace se accede al detalle de esa receta.
 2. Si no está instalada, el enlace conduce a la ficha de la app en Google Play para instalarla.
@@ -276,11 +278,11 @@ El autor también deberá reconocer sus borradores locales, recetas privadas en 
 
 El tercer punto requiere enlaces diferidos. No significa que la instalación abra por sí sola la aplicación. Consultar una receta continúa sin exigir una cuenta.
 
-**Dependencias técnicas pendientes:** dominio y enlace HTTPS, asociación del dominio con la app, ficha de Google Play, mecanismo para conservar y recuperar el identificador durante la instalación e integración con React Native/Expo. Los App Links resuelven el acceso con la app instalada; no implementan por sí solos la recuperación tras instalar. Google Play Install Referrer es una opción por evaluar, no una integración elegida o terminada. El recorrido completo debe probarse con una instalación real desde Google Play.
+**Dependencias técnicas pendientes:** ficha de Google Play, mecanismo para conservar y recuperar el identificador durante la instalación e integración con React Native/Expo. El App Link con el dominio HTTPS ya está implementado; los App Links resuelven el acceso con la app instalada, pero no implementan por sí solos la recuperación tras instalar. Google Play Install Referrer es una opción por evaluar, no una integración elegida o terminada. El recorrido completo debe probarse con una instalación real desde Google Play.
 
 Referencias técnicas: [Android App Links](https://developer.android.com/training/app-links) y [Google Play Install Referrer](https://developer.android.com/google/play/installreferrer).
 
-Queda pendiente acordar el comportamiento si la receta deja de estar disponible, si no hay conexión al recuperar el destino o si el enlace se abre fuera de Android. No se ha solicitado un catálogo web público.
+Queda pendiente acordar el comportamiento si la receta deja de estar disponible, si no hay conexión al recuperar el destino o si el enlace se abre en un navegador que no puede abrir el esquema propio.
 
 ### 4.12. Mejora futura: inteligencia artificial
 

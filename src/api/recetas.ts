@@ -6,7 +6,7 @@ import type {
 } from "@/types/receta";
 import { quePreparamos } from "./cliente";
 
-// El catálogo es público. Conservamos la paginación para añadir "cargar más" después.
+// El catálogo público se consulta por páginas.
 //Consulta categorias y subcategorias
 
 //Busqueda por ingrediente
@@ -21,11 +21,12 @@ interface OpcionesRecomendaciones {
 export async function getRecetas(
   signal?: AbortSignal,
   filtros: FiltrosRecetas = {},
+  pagina = 1,
 ): Promise<PaginaRecetas> {
   const respuesta = await quePreparamos.get<PaginaRecetas>("/recetas", {
     signal,
     params: {
-      page: "1",
+      page: String(pagina),
       per_page: "15",
       buscar: filtros.buscar?.trim() || undefined,
       categoria_id: filtros.categoriaId,
@@ -71,7 +72,7 @@ export async function getRecetaPorId(
 ) {
   const respuesta = await quePreparamos.get<{ data: RecetaDetalle }>(
     `/recetas/${encodeURIComponent(String(id))}`,
-    {signal},
+    { signal },
   );
   return respuesta.data.data;
 }

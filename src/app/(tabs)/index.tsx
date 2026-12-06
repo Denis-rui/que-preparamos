@@ -4,6 +4,7 @@ import { RecetasAleatorias } from "@/components/RecetasAleatorias";
 import { useCategorias } from "@/hooks/useCategorias";
 import { useConexion } from "@/hooks/useConexion";
 import { useRecetasResumen } from "@/hooks/useRecetasResumen";
+import { useReintentoConexion } from "@/hooks/useReintentoConexion";
 import { styles as s } from "@/styles/inicio.styles";
 import { obtenerAvisoInicio } from "@/utils/avisoInicio";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,16 +16,22 @@ export default function HomeScreen() {
   const { sinConexion } = useConexion();
   const categorias = useCategorias();
   const recetas = useRecetasResumen();
+  const reintento = useReintentoConexion(sinConexion);
   const actualizando = categorias.actualizando || recetas.actualizando;
-  const ocupado = categorias.loading || recetas.loading || actualizando;
+  const ocupado =
+    categorias.loading ||
+    recetas.loading ||
+    actualizando ||
+    reintento.comprobando;
   const aviso = obtenerAvisoInicio(
     sinConexion,
     [categorias.errorOriginal, recetas.errorOriginal],
     categorias.categorias.length > 0 || recetas.recetas.length > 0,
   );
 
-  function actualizarInicio() {
+  async function actualizarInicio() {
     if (ocupado) return;
+    if (!(await reintento.comprobar())) return;
     // Ambas consultas conservan lo que ya cargaron si falla la actualización.
     void Promise.all([categorias.actualizar(), recetas.actualizar()]);
   }
@@ -61,7 +68,9 @@ export default function HomeScreen() {
             />
             <View style={s.textosAviso} accessibilityLiveRegion="polite">
               <Text style={s.tituloAviso}>{aviso.titulo}</Text>
-              <Text style={s.mensajeAviso}>{aviso.mensaje}</Text>
+              <Text style={s.mensajeAviso}>
+                {reintento.aviso ?? aviso.mensaje}
+              </Text>
             </View>
           </View>
           <Pressable
@@ -78,7 +87,11 @@ export default function HomeScreen() {
           >
             {ocupado && <ActivityIndicator size="small" color="#B63C00" />}
             <Text style={s.textoReintentar}>
-              {ocupado ? "Actualizando…" : "Reintentar"}
+              {reintento.comprobando
+                ? "Comprobando conexión…"
+                : ocupado
+                  ? "Actualizando…"
+                  : "Reintentar"}
             </Text>
           </Pressable>
         </View>
@@ -95,7 +108,7 @@ export default function HomeScreen() {
       <RecetasAleatorias
         ComponenteCabecera={cabecera}
         consulta={recetas}
-        actualizando={actualizando}
+        actualizando={actualizando || reintento.comprobando}
         onActualizar={actualizarInicio}
         avisoVisible={aviso !== null}
       />

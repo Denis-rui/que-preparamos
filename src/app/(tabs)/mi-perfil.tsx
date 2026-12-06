@@ -173,9 +173,6 @@ export default function MiPerfil() {
             </Text>
           ) : null}
 
-          {loading ? (
-            <Text style={styles.notice}>Cargando perfil...</Text>
-          ) : null}
           {!dispositivo.isPending && !dispositivo.isError && !haySesion ? (
             <View style={styles.guestCard}>
               <View style={styles.guestHeader}>

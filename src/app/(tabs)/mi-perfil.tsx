@@ -11,9 +11,9 @@ import {
   useActualizarPerfil,
 } from "@/hooks/useActualizarPerfil";
 
+import { googleDisponible } from "@/utils/googleAuth";
 import { reiniciarNavegacion } from "@/utils/navegacion";
 import { aPerfilEditable } from "@/utils/perfil";
-import { googleDisponible } from "@/utils/googleAuth";
 
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -69,8 +69,7 @@ export default function MiPerfil() {
   const cargandoGuardadas = dispositivo.isFetching;
   const errorInicial = !datos && (consulta.isError || dispositivo.isError);
   const esperandoConexion = haySesion && !datos && consulta.isPaused;
-  const actualizandoPerfil =
-    !sinConexion && avisoReconexion;
+  const actualizandoPerfil = !sinConexion && avisoReconexion;
 
   useEffect(() => {
     // La espera de 2 segundos es solo para la primera visita, con cuenta o sin ella.
@@ -231,9 +230,11 @@ export default function MiPerfil() {
             </Text>
           ) : null}
           {datos && consulta.isError ? (
-            <Text style={styles.notice}>
-              No se pudo actualizar el perfil. Conservamos tus datos
-              disponibles.
+            <Text style={styles.notice} accessibilityLiveRegion="polite">
+              {obtenerMensajeError(consulta.error) ??
+                "No pudimos actualizar tu perfil."}
+              {"\n"}
+              Conservamos tus datos disponibles.
             </Text>
           ) : null}
           {errorInicial ? (
@@ -386,21 +387,30 @@ export default function MiPerfil() {
             {haySesion && googleDisponible && datos && (
               <Pressable
                 accessibilityRole="button"
+                //Desactivamos boton una vez se vincule la cuenta
+                accessibilityState={{
+                  disabled: modoLocal || datos.usuario.google_vinculado,
+                }}
                 disabled={modoLocal || datos.usuario.google_vinculado}
                 onPress={() => setVinculandoGoogle(true)}
-                style={({ pressed }) => [styles.optionCard, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.optionCard,
+                  pressed && styles.pressed,
+                ]}
               >
                 <View style={[styles.optionCircle, styles.recipesCircle]}>
                   <Ionicons name="link-outline" size={22} color="#FF5008" />
                 </View>
                 <View style={styles.optionCopy}>
                   <Text style={styles.optionTitle}>
-                    {datos.usuario.google_vinculado ? "Google vinculado" : "Vincular Google"}
+                    {datos.usuario.google_vinculado
+                      ? "Cuenta vinculada a Google"
+                      : "Vincular con Google"}
                   </Text>
                   <Text style={styles.optionDescription}>
                     {datos.usuario.google_vinculado
                       ? "Puedes iniciar sesión con Google"
-                      : "Añade Google como método de acceso"}
+                      : "Vincular cuenta para iniciar sesion con google"}
                   </Text>
                 </View>
               </Pressable>

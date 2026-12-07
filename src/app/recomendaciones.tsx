@@ -1,4 +1,7 @@
+import { useAvisoFavoritos } from "@/components/recetas/AvisoFavoritos";
+import { CorazonFavorito } from "@/components/recetas/CorazonFavorito";
 import { FotoReceta } from "@/components/recetas/FotoReceta";
+import { useFavoritoLocal } from "@/hooks/useFavoritoLocal";
 import { useRecomendaciones } from "@/hooks/useRecomendaciones";
 import { styles } from "@/styles/recomendaciones.styles";
 import type { RecetaRecomendada } from "@/types/receta";
@@ -33,6 +36,10 @@ function TarjetaRecomendacion({
   const faltantes =
     item.cantidad_faltantes ?? item.ingredientes_faltantes?.length ?? 0;
   const disponibles = item.ingredientes_disponibles ?? [];
+  const favorito = useFavoritoLocal(String(item.id));
+  const mostrarAviso = useAvisoFavoritos();
+  const corazonDeshabilitado =
+    favorito.ocupado || (!favorito.preparado && !favorito.errorLectura);
 
   return (
     <View style={styles.tarjeta}>
@@ -41,13 +48,21 @@ function TarjetaRecomendacion({
         <View style={styles.tarjetaContenido}>
           <View style={styles.tarjetaHeader}>
             <Text style={styles.tarjetaTitulo}>{item.nombre}</Text>
-            <View style={styles.corazon}>
-              <MaterialCommunityIcons
-                name="heart-outline"
-                size={18}
-                color="#552414"
-              />
-            </View>
+            <Pressable
+              style={[styles.corazon, favorito.ocupado && styles.corazonGuardando]}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${favorito.esFavorito ? "Quitar de favoritos" : "Guardar en favoritos y descargar"}: ${item.nombre}`}
+              accessibilityState={{
+                selected: favorito.esFavorito,
+                disabled: corazonDeshabilitado,
+                busy: favorito.ocupado,
+              }}
+              disabled={corazonDeshabilitado}
+              onPress={() => void favorito.alternar(undefined, mostrarAviso)}
+            >
+              <CorazonFavorito seleccionado={favorito.esFavorito} size={18} />
+            </Pressable>
           </View>
 
           <View style={styles.metaFila}>

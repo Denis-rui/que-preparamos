@@ -133,6 +133,9 @@ export const styles = StyleSheet.create({
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
   },
+  corazonGuardando: {
+    opacity: 0.5,
+  },
   descripcion: {
     fontFamily: "Inter_400Regular",
     fontSize: 13,

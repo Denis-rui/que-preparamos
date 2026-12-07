@@ -396,6 +396,10 @@ export default function MiPerfil() {
                 style={({ pressed }) => [
                   styles.optionCard,
                   pressed && styles.pressed,
+                  (modoLocal || datos.usuario.google_vinculado) && {
+                    backgroundColor: "#E3E3E3",
+                    opacity: 0.65,
+                  },
                 ]}
               >
                 <View style={[styles.optionCircle, styles.recipesCircle]}>
